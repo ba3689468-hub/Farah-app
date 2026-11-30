@@ -816,29 +816,62 @@ class _BookingScreenState extends State<BookingScreen> {
       
       final bookingDate = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
 
-      final bookingRef = await FirebaseFirestore.instance.collection('bookings').add({
-        'userId': uid,
-        'hallId': widget.hallId ?? '',
-        'hallName': widget.hallData['name'] ?? '',
-        'hallImage': widget.hallData['image'] ?? widget.hallData['coverImage'] ?? '',
-        'eventType': _selectedEventType,
-        'timeSlot': _selectedTimeSlot,
-        'eventDate': Timestamp.fromDate(bookingDate),
-        'guestsCount': _guestsCount,
-        'services': _selectedServices, // ✅ حفظ الخدمات المختارة
-        'basePrice': basePrice,
-        'totalPrice': total,
-        'commission': fixedCommission,
-        'providerNet': total,
-        'status': 'confirmed',
-        'paymentStatus': 'unpaid',
-        'createdAt': FieldValue.serverTimestamp(),
-        'expiresAt': Timestamp.fromDate(expiresAt),
-        'refundEligibleUntil': Timestamp.fromDate(expiresAt),
+      // 🚨 بداية التعديل: استخدام Transaction لضمان الخصم والحجز معاً
+      final userRef = FirebaseFirestore.instance.collection('users').doc(uid);
+      final bookingRef = FirebaseFirestore.instance.collection('bookings').doc();
+      final transactionRef = FirebaseFirestore.instance.collection('transactions').doc();
+
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        // 1. قراءة بيانات المستخدم للتحقق من الرصيد
+        final userSnapshot = await transaction.get(userRef);
+        if (!userSnapshot.exists) {
+          throw Exception('بيانات المستخدم غير موجودة');
+        }
+
+        final currentBalance = (userSnapshot.data()?['walletBalance'] ?? 0).toDouble();
+        
+        // 2. التحقق من كفاية الرصيد
+        if (currentBalance < fixedCommission) {
+          throw Exception('عذراً، رصيد محفظتك غير كافٍ لدفع رسم الحجز (60 د.ل). يرجى شحن المحفظة أولاً.');
+        }
+
+        // 3. خصم المبلغ من المحفظة
+        transaction.update(userRef, {'walletBalance': currentBalance - fixedCommission});
+
+        // 4. تسجيل العملية في سجل الحركات المالية
+        transaction.set(transactionRef, {
+          'userId': uid,
+          'amount': fixedCommission,
+          'type': 'payment',
+          'description': 'دفع رسم حجز قاعة (${widget.hallData['name'] ?? ''})',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        // 5. إنشاء الحجز
+        transaction.set(bookingRef, {
+          'userId': uid,
+          'hallId': widget.hallId ?? '',
+          'hallName': widget.hallData['name'] ?? '',
+          'hallImage': widget.hallData['image'] ?? widget.hallData['coverImage'] ?? '',
+          'eventType': _selectedEventType,
+          'timeSlot': _selectedTimeSlot,
+          'eventDate': Timestamp.fromDate(bookingDate),
+          'guestsCount': _guestsCount,
+          'services': _selectedServices,
+          'basePrice': basePrice,
+          'totalPrice': total,
+          'commission': fixedCommission,
+          'providerNet': total,
+          'status': 'confirmed',
+          'paymentStatus': 'commission_paid', // تم الدفع
+          'createdAt': FieldValue.serverTimestamp(),
+          'expiresAt': Timestamp.fromDate(expiresAt),
+          'refundEligibleUntil': Timestamp.fromDate(expiresAt),
+        });
       });
+      // 🚨 نهاية التعديل
 
-      await bookingRef.update({'paymentStatus': 'commission_paid'});
-
+      // إرسال الإشعارات (خارج الـ Transaction)
       try {
         final hallDoc = await FirebaseFirestore.instance.collection('halls').doc(widget.hallId).get();
         final providerId = hallDoc.data()?['providerId'] ?? '';
@@ -853,7 +886,9 @@ class _BookingScreenState extends State<BookingScreen> {
             bookingId: bookingRef.id,
           );
         }
-      } catch (notifError) {}
+      } catch (notifError) {
+        // تجاهل خطأ الإشعارات إن حدث
+      }
 
       if (!mounted) return;
       await showDialog(
@@ -870,7 +905,7 @@ class _BookingScreenState extends State<BookingScreen> {
             ],
           ),
           content: Text(
-            'تم دفع رسم الحجز بنجاح (60 د.ل).\n\n'
+            'تم دفع رسم الحجز بنجاح (60 د.ل) وخصمه من محفظتك.\n\n'
             'لديك 48 ساعة للتوجه إلى "${widget.hallData['name'] ?? 'القاعة'}" ودفع سعر القاعة كاملاً ($total د.ل).\n\n'
             'خلال هذه المدة يمكنك إلغاء الحجز واسترداد 60 د.ل كاملة من "حجوزاتي".',
             style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, height: 1.6),
@@ -891,7 +926,11 @@ class _BookingScreenState extends State<BookingScreen> {
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
-      _showError('فشل الحجز: $e');
+      // عرض رسالة خطأ الرصيد بوضوح إذا كانت هي المشكلة
+      String errorMsg = e.toString().replaceAll('Exception: ', '');
+      _showError(errorMsg.contains('رصيد محفظتك غير كافٍ') 
+          ? 'رصيد محفظتك غير كافٍ (تحتاج 60 د.ل)' 
+          : 'فشل الحجز: $errorMsg');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
