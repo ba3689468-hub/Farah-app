@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:confetti/confetti.dart'; // ✅ تمت إضافة الحزمة هنا
 
 class BookingScreen extends StatefulWidget {
   final Map<String, dynamic> hallData;
@@ -35,8 +36,11 @@ class _BookingScreenState extends State<BookingScreen> {
   String? _selectedTimeSlot;
   String? _selectedEventType;
   int _guestsCount = 50;
-  final List<String> _selectedServices = []; // نخزن أسماء الخدمات المختارة
+  final List<String> _selectedServices = []; 
   bool _loading = false;
+
+  // ✅ متحكم الأنميشن (المفرقعات)
+  late ConfettiController _confettiController;
 
   bool get _hasPrefilled =>
       widget.prefilledDate != null ||
@@ -73,7 +77,6 @@ class _BookingScreenState extends State<BookingScreen> {
     },
   ];
 
-  // ✅ دالة لجلب الخدمات الإضافية من بيانات القاعة
   List<Map<String, dynamic>> get _availableServices {
     final services = widget.hallData['additionalServices'];
     if (services is List) {
@@ -91,6 +94,16 @@ class _BookingScreenState extends State<BookingScreen> {
     _selectedDate = widget.prefilledDate;
     _selectedEventType = widget.prefilledEventType;
     _selectedTimeSlot = widget.prefilledTimeSlot;
+    
+    // ✅ تهيئة الأنميشن ليعمل لمدة 3 ثوانٍ
+    _confettiController = ConfettiController(duration: const Duration(seconds: 3));
+  }
+
+  @override
+  void dispose() {
+    // ✅ التخلص من الأنميشن عند إغلاق الشاشة لتوفير الذاكرة
+    _confettiController.dispose();
+    super.dispose();
   }
 
   @override
@@ -110,26 +123,45 @@ class _BookingScreenState extends State<BookingScreen> {
         title: const Text('حجز القاعة', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            _buildHallSummary(name, basePrice),
-            const SizedBox(height: 8),
-            if (_hasPrefilled)
-              _buildPrefilledSummary()
-            else ...[
-              _buildEventTypeSection(),
-              _buildCalendarSection(),
-              _buildTimeSlotSection(),
-            ],
-            _buildGuestsSection(),
-            
-            // ✅ عرض الخدمات الإضافية (فقط إذا كانت موجودة)
-            if (_availableServices.isNotEmpty) _buildServicesSection(),
-            
-            const SizedBox(height: 100),
-          ],
-        ),
+      // ✅ استخدام Stack لوضع الأنميشن فوق الشاشة
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            child: Column(
+              children: [
+                _buildHallSummary(name, basePrice),
+                const SizedBox(height: 8),
+                if (_hasPrefilled)
+                  _buildPrefilledSummary()
+                else ...[
+                  _buildEventTypeSection(),
+                  _buildCalendarSection(),
+                  _buildTimeSlotSection(),
+                ],
+                _buildGuestsSection(),
+                
+                if (_availableServices.isNotEmpty) _buildServicesSection(),
+                
+                const SizedBox(height: 100),
+              ],
+            ),
+          ),
+          
+          // ✅ طبقة الأنميشن (الألعاب النارية)
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirectionality: BlastDirectionality.explosive, // حركة انفجارية
+              particleDrag: 0.05,
+              emissionFrequency: 0.05,
+              numberOfParticles: 20,
+              gravity: 0.1,
+              shouldLoop: false,
+              colors: const [Colors.green, Colors.blue, Colors.pink, Colors.orange, Colors.purple, Colors.amber],
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: _buildConfirmBar(basePrice),
     );
@@ -514,7 +546,6 @@ class _BookingScreenState extends State<BookingScreen> {
     );
   }
 
-  // ✅ قسم عرض الخدمات الديناميكية
   Widget _buildServicesSection() {
     return _buildSection(
       title: 'خدمات إضافية',
@@ -618,7 +649,6 @@ class _BookingScreenState extends State<BookingScreen> {
     );
   }
 
-  // ✅ حساب الإجمالي مع الخدمات الديناميكية
   int _calculateTotal(int basePrice) {
     int servicesTotal = 0;
     for (final name in _selectedServices) {
@@ -703,7 +733,6 @@ class _BookingScreenState extends State<BookingScreen> {
       return;
     }
 
-    // ✅ التحقق من توفر الفترة في هذا التاريخ
     setState(() => _loading = true);
     try {
       final normalizedDate = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
@@ -816,13 +845,11 @@ class _BookingScreenState extends State<BookingScreen> {
       
       final bookingDate = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
 
-      // 🚨 بداية التعديل: استخدام Transaction لضمان الخصم والحجز معاً
       final userRef = FirebaseFirestore.instance.collection('users').doc(uid);
       final bookingRef = FirebaseFirestore.instance.collection('bookings').doc();
       final transactionRef = FirebaseFirestore.instance.collection('transactions').doc();
 
       await FirebaseFirestore.instance.runTransaction((transaction) async {
-        // 1. قراءة بيانات المستخدم للتحقق من الرصيد
         final userSnapshot = await transaction.get(userRef);
         if (!userSnapshot.exists) {
           throw Exception('بيانات المستخدم غير موجودة');
@@ -830,15 +857,12 @@ class _BookingScreenState extends State<BookingScreen> {
 
         final currentBalance = (userSnapshot.data()?['walletBalance'] ?? 0).toDouble();
         
-        // 2. التحقق من كفاية الرصيد
         if (currentBalance < fixedCommission) {
           throw Exception('عذراً، رصيد محفظتك غير كافٍ لدفع رسم الحجز (60 د.ل). يرجى شحن المحفظة أولاً.');
         }
 
-        // 3. خصم المبلغ من المحفظة
         transaction.update(userRef, {'walletBalance': currentBalance - fixedCommission});
 
-        // 4. تسجيل العملية في سجل الحركات المالية
         transaction.set(transactionRef, {
           'userId': uid,
           'amount': fixedCommission,
@@ -847,7 +871,6 @@ class _BookingScreenState extends State<BookingScreen> {
           'createdAt': FieldValue.serverTimestamp(),
         });
 
-        // 5. إنشاء الحجز
         transaction.set(bookingRef, {
           'userId': uid,
           'hallId': widget.hallId ?? '',
@@ -863,15 +886,16 @@ class _BookingScreenState extends State<BookingScreen> {
           'commission': fixedCommission,
           'providerNet': total,
           'status': 'confirmed',
-          'paymentStatus': 'commission_paid', // تم الدفع
+          'paymentStatus': 'commission_paid',
           'createdAt': FieldValue.serverTimestamp(),
           'expiresAt': Timestamp.fromDate(expiresAt),
           'refundEligibleUntil': Timestamp.fromDate(expiresAt),
         });
       });
-      // 🚨 نهاية التعديل
 
-      // إرسال الإشعارات (خارج الـ Transaction)
+      // ✅ تشغيل الأنميشن هنا فور نجاح الحجز والخصم!
+      _confettiController.play();
+
       try {
         final hallDoc = await FirebaseFirestore.instance.collection('halls').doc(widget.hallId).get();
         final providerId = hallDoc.data()?['providerId'] ?? '';
@@ -886,11 +910,13 @@ class _BookingScreenState extends State<BookingScreen> {
             bookingId: bookingRef.id,
           );
         }
-      } catch (notifError) {
-        // تجاهل خطأ الإشعارات إن حدث
-      }
+      } catch (notifError) {}
 
       if (!mounted) return;
+      
+      // ✅ عرض رسالة النجاح بعد ثانية واحدة من بدء الأنميشن ليستمتع المستخدم بالمفرقعات
+      await Future.delayed(const Duration(milliseconds: 800));
+
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -926,7 +952,6 @@ class _BookingScreenState extends State<BookingScreen> {
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
-      // عرض رسالة خطأ الرصيد بوضوح إذا كانت هي المشكلة
       String errorMsg = e.toString().replaceAll('Exception: ', '');
       _showError(errorMsg.contains('رصيد محفظتك غير كافٍ') 
           ? 'رصيد محفظتك غير كافٍ (تحتاج 60 د.ل)' 
