@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart'; 
+import 'package:url_launcher/url_launcher.dart'; // تمت إضافتها لفتح الروابط والاتصال
 
 import 'features/auth/presentation/screens/login_screen_farah.dart';
 import 'features/favorites_screen.dart';
@@ -150,7 +151,6 @@ class _HallListScreenState extends State<HallListScreen> {
         
         if (_isAdvancedFiltering) SliverToBoxAdapter(child: _buildActiveFiltersBanner()),
         
-        // ✅ البانرات (القاعات، المتاجر، المفضلة) تظهر هنا
         if (!_isAdvancedFiltering) SliverToBoxAdapter(child: _buildHeroBannersCarousel()),
         
         if (!_isAdvancedFiltering) SliverToBoxAdapter(child: _buildCategoryIcons()),
@@ -164,7 +164,6 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
-  // ✅ البانرات الثلاثة الجديدة
   Widget _buildHeroBannersCarousel() {
     final banners = [
       {
@@ -217,17 +216,12 @@ class _HallListScreenState extends State<HallListScreen> {
                   ),
                   child: Stack(
                     children: [
-                      // دوائر الزينة
                       Positioned(top: -40, left: -40, child: Container(width: 160, height: 160, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.08)))),
                       Positioned(bottom: -60, right: -40, child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06)))),
-                      
-                      // أيقونة في الخلفية للزينة
                       Positioned(
                         left: 10, bottom: 10,
                         child: Icon(b['icon'] as IconData, size: 100, color: Colors.white.withValues(alpha: 0.1)),
                       ),
-
-                      // النص والزر
                       Padding(
                         padding: const EdgeInsets.all(22),
                         child: Column(
@@ -259,7 +253,6 @@ class _HallListScreenState extends State<HallListScreen> {
               );
             },
           ),
-          // النقاط السفلية
           Positioned(
             bottom: 12, left: 0, right: 0,
             child: Row(
@@ -296,7 +289,6 @@ class _HallListScreenState extends State<HallListScreen> {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
           }),
           const Spacer(),
-          // ✅ هنا تم تعديل الشعار
           Container(
             width: 50, height: 50,
             decoration: const BoxDecoration(
@@ -1419,9 +1411,18 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
                       }
                     }),
                     const SizedBox(height: 8),
-                    _menuItem(Icons.settings_outlined, 'الإعدادات', 'اللغة والمظهر والخصوصية', () {}),
+                    
+                    // ✅ تفعيل زر الإعدادات
+                    _menuItem(Icons.settings_outlined, 'الإعدادات', 'اللغة والمظهر والخصوصية', () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                    }),
+                    
                     const SizedBox(height: 8),
-                    _menuItem(Icons.help_outline, 'المساعدة والدعم', 'تواصل معنا', () {}),
+                    
+                    // ✅ تفعيل زر المساعدة والدعم
+                    _menuItem(Icons.help_outline, 'المساعدة والدعم', 'تواصل معنا', () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen()));
+                    }),
                   ],
                 ),
               ),
@@ -1512,6 +1513,285 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════
+// 1. شاشة الإعدادات الجديدة
+// ═══════════════════════════════════════════════
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  static const Color primary = AppColors.primary;
+  static const Color textDark = AppColors.textPrimary;
+  static const Color textLight = AppColors.textSecondary;
+  
+  bool _notificationsEnabled = true;
+  final String? _uid = FirebaseAuth.instance.currentUser?.uid;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    if (_uid == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(_uid).get();
+      if (doc.exists && mounted) {
+        setState(() {
+          _notificationsEnabled = doc.data()?['notificationsEnabled'] ?? true;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    setState(() => _notificationsEnabled = value);
+    if (_uid != null) {
+      await FirebaseFirestore.instance.collection('users').doc(_uid).update({
+        'notificationsEnabled': value,
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+        title: const Text('الإعدادات', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.bold)),
+        centerTitle: true,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          _buildSettingCard(
+            icon: Icons.notifications_active_outlined,
+            title: 'الإشعارات',
+            subtitle: 'تفعيل أو إلغاء تنبيهات الحجوزات والعروض',
+            trailing: Switch(
+              value: _notificationsEnabled,
+              onChanged: _toggleNotifications,
+              activeColor: primary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildSettingCard(
+            icon: Icons.language,
+            title: 'اللغة',
+            subtitle: 'لغة التطبيق',
+            trailing: const Text('العربية', style: TextStyle(fontFamily: 'Tajawal', color: textLight)),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('التطبيق يدعم اللغة العربية حالياً', style: TextStyle(fontFamily: 'Tajawal'))),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          _buildSettingCard(
+            icon: Icons.dark_mode_outlined,
+            title: 'المظهر',
+            subtitle: 'الوضع الفاتح / الداكن',
+            trailing: const Text('فاتح', style: TextStyle(fontFamily: 'Tajawal', color: textLight)),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('الوضع الداكن سيتوفر في التحديثات القادمة', style: TextStyle(fontFamily: 'Tajawal'))),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          _buildSettingCard(
+            icon: Icons.info_outline,
+            title: 'عن التطبيق',
+            subtitle: 'الإصدار 1.0.0',
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: textLight),
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'فرح',
+                applicationVersion: '1.0.0',
+                applicationIcon: const Icon(Icons.celebration, color: primary, size: 40),
+                children: [
+                  const Text('تطبيق فرح لحجز قاعات الأفراح والمتاجر في ليبيا.', style: TextStyle(fontFamily: 'Tajawal')),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingCard({required IconData icon, required String title, required String subtitle, Widget? trailing, VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: primary, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 15, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 11)),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════
+// 2. شاشة المساعدة والدعم الجديدة
+// ═══════════════════════════════════════════════
+class HelpSupportScreen extends StatelessWidget {
+  const HelpSupportScreen({super.key});
+
+  static const Color primary = AppColors.primary;
+  static const Color textDark = AppColors.textPrimary;
+  static const Color textLight = AppColors.textSecondary;
+
+  final List<Map<String, String>> _faqs = const [
+    {
+      'q': 'كيف أقوم بحجز قاعة؟',
+      'a': 'يمكنك تصفح القاعات من الشاشة الرئيسية، اختر القاعة المناسبة، حدد التاريخ والفترة، ثم اضغط على تأكيد الحجز وادفع رسوم الحجز (60 د.ل).'
+    },
+    {
+      'q': 'هل يمكنني استرداد رسوم الحجز؟',
+      'a': 'نعم، يمكنك إلغاء الحجز واسترداد مبلغ 60 د.ل كاملاً خلال 48 ساعة من وقت الحجز، من خلال صفحة "حجوزاتي".'
+    },
+    {
+      'q': 'كيف أشحن محفظتي الإلكترونية؟',
+      'a': 'من صفحة "حسابي"، اضغط على "محفظتي"، ثم اختر "إضافة رصيد" واتبع التعليمات للشحن.'
+    },
+    {
+      'q': 'كيف أضيف قاعتي كمزود خدمة؟',
+      'a': 'إذا كنت صاحب قاعة، يمكنك التسجيل كمزود خدمة من خلال التواصل مع الدعم الفني لتفعيل حسابك وإضافة قاعتك.'
+    },
+  ];
+
+  Future<void> _launchUrl(String url) async {
+    final Uri uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $url');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+        title: const Text('المساعدة والدعم', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.bold)),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('تواصل معنا', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _contactButton(Icons.phone, 'اتصال', () => _launchUrl('tel:+218910000000')), // ضع رقمك هنا
+                _contactButton(Icons.chat, 'واتساب', () => _launchUrl('https://wa.me/218910000000')), // ضع رقمك هنا
+                _contactButton(Icons.email, 'إيميل', () => _launchUrl('mailto:support@farah.ly')),
+              ],
+            ),
+            const SizedBox(height: 30),
+            
+            const Text('الأسئلة الشائعة', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _faqs.length,
+                separatorBuilder: (context, index) => const Divider(height: 1, indent: 16, endIndent: 16),
+                itemBuilder: (context, i) {
+                  return Theme(
+                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      iconColor: primary,
+                      collapsedIconColor: textLight,
+                      title: Text(
+                        _faqs[i]['q']!,
+                        style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, fontWeight: FontWeight.bold),
+                      ),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: Text(
+                            _faqs[i]['a']!,
+                            style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 13, height: 1.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _contactButton(IconData icon, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 60, height: 60,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: primary.withValues(alpha: 0.3), width: 1.5),
+            ),
+            child: Icon(icon, color: primary, size: 28),
+          ),
+          const SizedBox(height: 8),
+          Text(label, style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 12, fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }
