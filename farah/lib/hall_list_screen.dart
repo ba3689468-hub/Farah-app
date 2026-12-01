@@ -1976,3 +1976,4 @@ class HelpSupportScreen extends StatelessWidget {
       ),
     );
   }
+}
