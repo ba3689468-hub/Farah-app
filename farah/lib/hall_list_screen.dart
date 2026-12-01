@@ -5,7 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart'; 
-import 'package:url_launcher/url_launcher.dart'; // تمت إضافتها لفتح الروابط والاتصال
+import 'package:url_launcher/url_launcher.dart'; 
 
 import 'features/auth/presentation/screens/login_screen_farah.dart';
 import 'features/favorites_screen.dart';
@@ -50,6 +50,10 @@ class _HallListScreenState extends State<HallListScreen> {
   Future<List<QueryDocumentSnapshot>>? _filteredHallsFuture;
   bool _isAdvancedFiltering = false;
   int _filteredCount = 0;
+
+  // ✅ دوال مساعدة لمعرفة حالة الفلاتر
+  bool get _isPriceFilterActive => _priceRange.start > 0 || _priceRange.end < 50000;
+  bool get _hasAnyFilter => _searchCity != null || _searchDate != null || _searchTimeSlot != null || _searchEventType != null || _isPriceFilterActive;
 
   static const List<String> _libyanCities = [
     'طرابلس', 'بنغازي', 'مصراتة', 'الزاوية', 'صبراتة', 'الخمس',
@@ -438,25 +442,58 @@ class _HallListScreenState extends State<HallListScreen> {
                 Expanded(child: _buildSearchField(icon: Icons.celebration_outlined, label: 'نوع المناسبة', value: _searchEventType, onTap: _pickSearchEventType)),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
+            
+            // ✅ التصميم الجديد للصف السفلي (زر الفلتر + زر البحث)
             Row(
               children: [
-                if (_isAdvancedFiltering || _searchCity != null || _searchDate != null || _searchTimeSlot != null || _searchEventType != null)
-                  GestureDetector(
-                    onTap: _clearSearchFilters,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.close, color: Colors.redAccent, size: 18),
+                // زر إزالة الفلاتر (يظهر فقط إذا كان هناك فلتر نشط)
+                if (_hasAnyFilter)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: GestureDetector(
+                      onTap: _clearSearchFilters,
+                      child: Container(
+                        height: 48, width: 48,
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.close_rounded, color: Colors.redAccent, size: 22),
+                      ),
                     ),
                   ),
-                if (_isAdvancedFiltering || _searchCity != null || _searchDate != null || _searchTimeSlot != null || _searchEventType != null)
-                  const SizedBox(width: 8),
+                  
+                // زر فلتر السعر (عصري وأنيق)
+                GestureDetector(
+                  onTap: _showPriceFilterSheet,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 48, width: 48,
+                    decoration: BoxDecoration(
+                      color: _isPriceFilterActive ? primary : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _isPriceFilterActive ? primary : primary.withValues(alpha: 0.2), 
+                        width: 1.5
+                      ),
+                      boxShadow: _isPriceFilterActive ? [BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
+                    ),
+                    child: Icon(
+                      Icons.tune_rounded, 
+                      color: _isPriceFilterActive ? Colors.white : primary, 
+                      size: 22
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                
+                // زر البحث
                 Expanded(
                   child: GestureDetector(
                     onTap: _performAdvancedSearch,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      height: 48,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(colors: [primary, primaryDark]),
                         borderRadius: BorderRadius.circular(14),
@@ -467,7 +504,7 @@ class _HallListScreenState extends State<HallListScreen> {
                         children: [
                           Icon(Icons.search, color: Colors.white, size: 20),
                           SizedBox(width: 8),
-                          Text('ابحث عن قاعة', style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                          Text('ابحث الآن', style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -486,7 +523,7 @@ class _HallListScreenState extends State<HallListScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: hasValue ? primary.withValues(alpha: 0.08) : AppColors.background,
           borderRadius: BorderRadius.circular(12),
@@ -506,6 +543,155 @@ class _HallListScreenState extends State<HallListScreen> {
             ),
             const Icon(Icons.keyboard_arrow_down, color: textLight, size: 14),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ نافذة تحديد السعر (عصرية وأنيقة)
+  void _showPriceFilterSheet() {
+    RangeValues tempRange = _priceRange;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent, // لتفعيل شكل الزوايا الدائرية
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return Container(
+            padding: const EdgeInsets.all(24),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // شريط السحب
+                Container(width: 40, height: 5, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10))),
+                const SizedBox(height: 20),
+                
+                // العنوان
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('نطاق السعر', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 20, fontWeight: FontWeight.bold)),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: const Icon(Icons.close, color: textLight),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // عرض القيمة المحددة
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('${tempRange.start.toInt()}', style: const TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 18, fontWeight: FontWeight.bold)),
+                      const Text(' د.ل  -  ', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14)),
+                      Text('${tempRange.end.toInt()}', style: const TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 18, fontWeight: FontWeight.bold)),
+                      const Text(' د.ل', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // شريط التمرير
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: primary,
+                    inactiveTrackColor: primary.withValues(alpha: 0.1),
+                    thumbColor: primary,
+                    overlayColor: primary.withValues(alpha: 0.2),
+                    rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 12),
+                  ),
+                  child: RangeSlider(
+                    values: tempRange,
+                    min: 0,
+                    max: 50000,
+                    divisions: 50,
+                    labels: RangeLabels('${tempRange.start.toInt()}', '${tempRange.end.toInt()}'),
+                    onChanged: (values) {
+                      setModalState(() {
+                        tempRange = values;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // أزرار اختيار سريع (Chips)
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _buildQuickPriceChip('أقل من 5000', const RangeValues(0, 5000), tempRange, setModalState, (val) => tempRange = val),
+                    _buildQuickPriceChip('5000 - 10000', const RangeValues(5000, 10000), tempRange, setModalState, (val) => tempRange = val),
+                    _buildQuickPriceChip('10000 - 20000', const RangeValues(10000, 20000), tempRange, setModalState, (val) => tempRange = val),
+                    _buildQuickPriceChip('أكثر من 20000', const RangeValues(20000, 50000), tempRange, setModalState, (val) => tempRange = val),
+                  ],
+                ),
+                const SizedBox(height: 30),
+
+                // زر التطبيق
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _priceRange = tempRange;
+                      });
+                      Navigator.pop(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary, 
+                      foregroundColor: Colors.white, 
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                    child: const Text('تطبيق', style: TextStyle(fontFamily: 'Tajawal', fontSize: 16, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ),
+          );
+        }
+      ),
+    );
+  }
+
+  // دالة بناء أزرار الاختيار السريع للسعر
+  Widget _buildQuickPriceChip(String label, RangeValues val, RangeValues currentRange, StateSetter setModalState, Function(RangeValues) onSelect) {
+    final isSelected = currentRange == val;
+    return GestureDetector(
+      onTap: () {
+        setModalState(() {
+          onSelect(val);
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? primary.withValues(alpha: 0.1) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: isSelected ? primary : Colors.grey.shade300),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Tajawal',
+            color: isSelected ? primary : textDark,
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
         ),
       ),
     );
@@ -596,6 +782,7 @@ class _HallListScreenState extends State<HallListScreen> {
       _searchDate = null;
       _searchTimeSlot = null;
       _searchEventType = null;
+      _priceRange = const RangeValues(0, 50000);
       _isAdvancedFiltering = false;
       _filteredHallsFuture = null;
       _filteredCount = 0;
@@ -603,7 +790,7 @@ class _HallListScreenState extends State<HallListScreen> {
   }
 
   Future<void> _performAdvancedSearch() async {
-    if (_searchCity == null && _searchDate == null && _searchTimeSlot == null && _searchEventType == null) {
+    if (_searchCity == null && _searchDate == null && _searchTimeSlot == null && _searchEventType == null && !_isPriceFilterActive) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('الرجاء اختيار فلتر واحد على الأقل', style: TextStyle(fontFamily: 'Tajawal')), backgroundColor: Colors.orange),
       );
@@ -647,6 +834,15 @@ class _HallListScreenState extends State<HallListScreen> {
           final eventTypes = data['eventTypes'];
           if (eventTypes is List && eventTypes.isNotEmpty) return eventTypes.contains(_searchEventType);
           return true;
+        }).toList();
+      }
+
+      // ✅ تطبيق فلتر السعر في البحث
+      if (_isPriceFilterActive) {
+        filteredHalls = filteredHalls.where((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final price = (data['price'] ?? 0) is int ? (data['price'] as int).toDouble() : double.tryParse(data['price'].toString()) ?? 0;
+          return price >= _priceRange.start && price <= _priceRange.end;
         }).toList();
       }
 
@@ -700,6 +896,8 @@ class _HallListScreenState extends State<HallListScreen> {
               if (_searchDate != null) _buildFilterTag(Icons.calendar_today_outlined, '${_searchDate!.day}/${_searchDate!.month}'),
               if (_searchTimeSlot != null) _buildFilterTag(Icons.access_time, _searchTimeSlot!),
               if (_searchEventType != null) _buildFilterTag(Icons.celebration_outlined, _searchEventType!),
+              if (_isPriceFilterActive) 
+                _buildFilterTag(Icons.monetization_on_outlined, '${_priceRange.start.toInt()} - ${_priceRange.end.toInt()} د.ل'),
             ],
           ),
         ],
@@ -1411,15 +1609,10 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
                       }
                     }),
                     const SizedBox(height: 8),
-                    
-                    // ✅ تفعيل زر الإعدادات
                     _menuItem(Icons.settings_outlined, 'الإعدادات', 'اللغة والمظهر والخصوصية', () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
                     }),
-                    
                     const SizedBox(height: 8),
-                    
-                    // ✅ تفعيل زر المساعدة والدعم
                     _menuItem(Icons.help_outline, 'المساعدة والدعم', 'تواصل معنا', () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen()));
                     }),
@@ -1519,7 +1712,7 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// 1. شاشة الإعدادات الجديدة
+// 1. شاشة الإعدادات
 // ═══════════════════════════════════════════════
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -1600,18 +1793,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 12),
           _buildSettingCard(
-            icon: Icons.dark_mode_outlined,
-            title: 'المظهر',
-            subtitle: 'الوضع الفاتح / الداكن',
-            trailing: const Text('فاتح', style: TextStyle(fontFamily: 'Tajawal', color: textLight)),
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('الوضع الداكن سيتوفر في التحديثات القادمة', style: TextStyle(fontFamily: 'Tajawal'))),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          _buildSettingCard(
             icon: Icons.info_outline,
             title: 'عن التطبيق',
             subtitle: 'الإصدار 1.0.0',
@@ -1670,7 +1851,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// 2. شاشة المساعدة والدعم الجديدة
+// 2. شاشة المساعدة والدعم
 // ═══════════════════════════════════════════════
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
@@ -1725,8 +1906,8 @@ class HelpSupportScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _contactButton(Icons.phone, 'اتصال', () => _launchUrl('tel:+218910000000')), // ضع رقمك هنا
-                _contactButton(Icons.chat, 'واتساب', () => _launchUrl('https://wa.me/218910000000')), // ضع رقمك هنا
+                _contactButton(Icons.phone, 'اتصال', () => _launchUrl('tel:+218910000000')),
+                _contactButton(Icons.chat, 'واتساب', () => _launchUrl('https://wa.me/218910000000')),
                 _contactButton(Icons.email, 'إيميل', () => _launchUrl('mailto:support@farah.ly')),
               ],
             ),
@@ -1795,4 +1976,3 @@ class HelpSupportScreen extends StatelessWidget {
       ),
     );
   }
-}
