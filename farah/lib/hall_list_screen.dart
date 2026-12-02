@@ -33,8 +33,11 @@ class _HallListScreenState extends State<HallListScreen> {
 
   int _currentIndex = 0;
   bool _isGrid = false;
-  RangeValues _priceRange = const RangeValues(0, 50000);
-  double _minRating = 0;
+  
+  // ✅ متغيرات فلتر السعر
+  RangeValues _searchPriceRange = const RangeValues(0, 50000); 
+  final double _maxPrice = 50000; // أقصى سعر للفلتر
+
   String _selectedType = 'الكل';
   String _selectedCity = 'الكل';
   bool _onlyAvailable = false;
@@ -50,10 +53,6 @@ class _HallListScreenState extends State<HallListScreen> {
   Future<List<QueryDocumentSnapshot>>? _filteredHallsFuture;
   bool _isAdvancedFiltering = false;
   int _filteredCount = 0;
-
-  // ✅ دوال مساعدة لمعرفة حالة الفلاتر
-  bool get _isPriceFilterActive => _priceRange.start > 0 || _priceRange.end < 50000;
-  bool get _hasAnyFilter => _searchCity != null || _searchDate != null || _searchTimeSlot != null || _searchEventType != null || _isPriceFilterActive;
 
   static const List<String> _libyanCities = [
     'طرابلس', 'بنغازي', 'مصراتة', 'الزاوية', 'صبراتة', 'الخمس',
@@ -293,26 +292,23 @@ class _HallListScreenState extends State<HallListScreen> {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
           }),
           const Spacer(),
-          Container(
-            width: 50, height: 50,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [primary, primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
-              shape: BoxShape.circle,
-            ),
+          
+          // ✅ الشعار بدون دائرة خلفية
+          SizedBox(
+            width: 55, height: 55,
             child: ClipOval(
               child: Image.asset(
                 'assets/icons/app_logo.png',
-                width: 50,
-                height: 50,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
                   return const Center(
-                    child: Text('ف', style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                    child: Text('ف', style: TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 24, fontWeight: FontWeight.bold)),
                   );
                 },
               ),
             ),
           ),
+          
           const Spacer(),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -410,6 +406,7 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
+  // ✅ واجهة البحث مع زر الفلتر العصري
   Widget _buildAdvancedSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
@@ -442,13 +439,12 @@ class _HallListScreenState extends State<HallListScreen> {
                 Expanded(child: _buildSearchField(icon: Icons.celebration_outlined, label: 'نوع المناسبة', value: _searchEventType, onTap: _pickSearchEventType)),
               ],
             ),
-            const SizedBox(height: 12),
             
-            // ✅ التصميم الجديد للصف السفلي (زر الفلتر + زر البحث)
+            const SizedBox(height: 12),
             Row(
               children: [
-                // زر إزالة الفلاتر (يظهر فقط إذا كان هناك فلتر نشط)
-                if (_hasAnyFilter)
+                // زر إزالة الفلاتر
+                if (_searchCity != null || _searchDate != null || _searchTimeSlot != null || _searchEventType != null || _searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice)
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: GestureDetector(
@@ -471,17 +467,17 @@ class _HallListScreenState extends State<HallListScreen> {
                     duration: const Duration(milliseconds: 200),
                     height: 48, width: 48,
                     decoration: BoxDecoration(
-                      color: _isPriceFilterActive ? primary : Colors.white,
+                      color: (_searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice) ? primary : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: _isPriceFilterActive ? primary : primary.withValues(alpha: 0.2), 
+                        color: (_searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice) ? primary : primary.withValues(alpha: 0.2), 
                         width: 1.5
                       ),
-                      boxShadow: _isPriceFilterActive ? [BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
+                      boxShadow: (_searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice) ? [BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
                     ),
                     child: Icon(
                       Icons.tune_rounded, 
-                      color: _isPriceFilterActive ? Colors.white : primary, 
+                      color: (_searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice) ? Colors.white : primary, 
                       size: 22
                     ),
                   ),
@@ -550,10 +546,10 @@ class _HallListScreenState extends State<HallListScreen> {
 
   // ✅ نافذة تحديد السعر (عصرية وأنيقة)
   void _showPriceFilterSheet() {
-    RangeValues tempRange = _priceRange;
+    RangeValues tempRange = _searchPriceRange;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent, // لتفعيل شكل الزوايا الدائرية
+      backgroundColor: Colors.transparent, 
       isScrollControlled: true,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
@@ -566,11 +562,9 @@ class _HallListScreenState extends State<HallListScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // شريط السحب
                 Container(width: 40, height: 5, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10))),
                 const SizedBox(height: 20),
                 
-                // العنوان
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -583,7 +577,6 @@ class _HallListScreenState extends State<HallListScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // عرض القيمة المحددة
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   decoration: BoxDecoration(
@@ -602,7 +595,6 @@ class _HallListScreenState extends State<HallListScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // شريط التمرير
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: primary,
@@ -614,7 +606,7 @@ class _HallListScreenState extends State<HallListScreen> {
                   child: RangeSlider(
                     values: tempRange,
                     min: 0,
-                    max: 50000,
+                    max: _maxPrice,
                     divisions: 50,
                     labels: RangeLabels('${tempRange.start.toInt()}', '${tempRange.end.toInt()}'),
                     onChanged: (values) {
@@ -626,7 +618,6 @@ class _HallListScreenState extends State<HallListScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // أزرار اختيار سريع (Chips)
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -639,14 +630,13 @@ class _HallListScreenState extends State<HallListScreen> {
                 ),
                 const SizedBox(height: 30),
 
-                // زر التطبيق
                 SizedBox(
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
                     onPressed: () {
                       setState(() {
-                        _priceRange = tempRange;
+                        _searchPriceRange = tempRange;
                       });
                       Navigator.pop(context);
                     },
@@ -668,7 +658,6 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
-  // دالة بناء أزرار الاختيار السريع للسعر
   Widget _buildQuickPriceChip(String label, RangeValues val, RangeValues currentRange, StateSetter setModalState, Function(RangeValues) onSelect) {
     final isSelected = currentRange == val;
     return GestureDetector(
@@ -782,7 +771,7 @@ class _HallListScreenState extends State<HallListScreen> {
       _searchDate = null;
       _searchTimeSlot = null;
       _searchEventType = null;
-      _priceRange = const RangeValues(0, 50000);
+      _searchPriceRange = const RangeValues(0, 50000);
       _isAdvancedFiltering = false;
       _filteredHallsFuture = null;
       _filteredCount = 0;
@@ -790,7 +779,7 @@ class _HallListScreenState extends State<HallListScreen> {
   }
 
   Future<void> _performAdvancedSearch() async {
-    if (_searchCity == null && _searchDate == null && _searchTimeSlot == null && _searchEventType == null && !_isPriceFilterActive) {
+    if (_searchCity == null && _searchDate == null && _searchTimeSlot == null && _searchEventType == null && _searchPriceRange.start == 0 && _searchPriceRange.end == _maxPrice) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('الرجاء اختيار فلتر واحد على الأقل', style: TextStyle(fontFamily: 'Tajawal')), backgroundColor: Colors.orange),
       );
@@ -838,11 +827,14 @@ class _HallListScreenState extends State<HallListScreen> {
       }
 
       // ✅ تطبيق فلتر السعر في البحث
-      if (_isPriceFilterActive) {
+      if (_searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice) {
         filteredHalls = filteredHalls.where((doc) {
           final data = doc.data() as Map<String, dynamic>;
-          final price = (data['price'] ?? 0) is int ? (data['price'] as int).toDouble() : double.tryParse(data['price'].toString()) ?? 0;
-          return price >= _priceRange.start && price <= _priceRange.end;
+          final price = (data['price'] ?? 0) is int 
+              ? (data['price'] as int).toDouble() 
+              : double.tryParse(data['price'].toString()) ?? 0;
+          
+          return price >= _searchPriceRange.start && price <= _searchPriceRange.end;
         }).toList();
       }
 
@@ -863,6 +855,8 @@ class _HallListScreenState extends State<HallListScreen> {
   }
 
   Widget _buildActiveFiltersBanner() {
+    bool hasPriceFilter = _searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice;
+
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       padding: const EdgeInsets.all(12),
@@ -896,8 +890,7 @@ class _HallListScreenState extends State<HallListScreen> {
               if (_searchDate != null) _buildFilterTag(Icons.calendar_today_outlined, '${_searchDate!.day}/${_searchDate!.month}'),
               if (_searchTimeSlot != null) _buildFilterTag(Icons.access_time, _searchTimeSlot!),
               if (_searchEventType != null) _buildFilterTag(Icons.celebration_outlined, _searchEventType!),
-              if (_isPriceFilterActive) 
-                _buildFilterTag(Icons.monetization_on_outlined, '${_priceRange.start.toInt()} - ${_priceRange.end.toInt()} د.ل'),
+              if (hasPriceFilter) _buildFilterTag(Icons.monetization_on_outlined, '${_searchPriceRange.start.toInt()} - ${_searchPriceRange.end.toInt()} د.ل'),
             ],
           ),
         ],
@@ -1082,8 +1075,8 @@ class _HallListScreenState extends State<HallListScreen> {
           final isAvailable = d['isAvailable'] ?? true;
 
           if (query.isNotEmpty && !name.contains(query) && !city.contains(query)) return false;
-          if (price < _priceRange.start || price > _priceRange.end) return false;
-          if (rating < _minRating) return false;
+          if (price < _searchPriceRange.start || price > _searchPriceRange.end) return false;
+          if (rating < 0) return false;
           if (_selectedCity != 'الكل' && city != _selectedCity) return false;
           if (_selectedType != 'الكل' && type != _selectedType) return false;
           if (_onlyAvailable && isAvailable == false) return false;
