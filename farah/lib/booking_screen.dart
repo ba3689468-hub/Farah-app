@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'package:confetti/confetti.dart'; // ✅ تمت إضافة الحزمة هنا
+import 'package:confetti/confetti.dart'; 
 
 class BookingScreen extends StatefulWidget {
   final Map<String, dynamic> hallData;
@@ -95,13 +95,13 @@ class _BookingScreenState extends State<BookingScreen> {
     _selectedEventType = widget.prefilledEventType;
     _selectedTimeSlot = widget.prefilledTimeSlot;
     
-    // ✅ تهيئة الأنميشن ليعمل لمدة 3 ثوانٍ
-    _confettiController = ConfettiController(duration: const Duration(seconds: 3));
+    // ✅ تهيئة الأنميشن ليعمل لمدة 4 ثوانٍ
+    _confettiController = ConfettiController(duration: const Duration(seconds: 4));
   }
 
   @override
   void dispose() {
-    // ✅ التخلص من الأنميشن عند إغلاق الشاشة لتوفير الذاكرة
+    // ✅ التخلص من الأنميشن عند إغلاق الشاشة
     _confettiController.dispose();
     super.dispose();
   }
@@ -123,45 +123,25 @@ class _BookingScreenState extends State<BookingScreen> {
         title: const Text('حجز القاعة', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
-      // ✅ استخدام Stack لوضع الأنميشن فوق الشاشة
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            child: Column(
-              children: [
-                _buildHallSummary(name, basePrice),
-                const SizedBox(height: 8),
-                if (_hasPrefilled)
-                  _buildPrefilledSummary()
-                else ...[
-                  _buildEventTypeSection(),
-                  _buildCalendarSection(),
-                  _buildTimeSlotSection(),
-                ],
-                _buildGuestsSection(),
-                
-                if (_availableServices.isNotEmpty) _buildServicesSection(),
-                
-                const SizedBox(height: 100),
-              ],
-            ),
-          ),
-          
-          // ✅ طبقة الأنميشن (الألعاب النارية)
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConfettiWidget(
-              confettiController: _confettiController,
-              blastDirectionality: BlastDirectionality.explosive, // حركة انفجارية
-              particleDrag: 0.05,
-              emissionFrequency: 0.05,
-              numberOfParticles: 20,
-              gravity: 0.1,
-              shouldLoop: false,
-              colors: const [Colors.green, Colors.blue, Colors.pink, Colors.orange, Colors.purple, Colors.amber],
-            ),
-          ),
-        ],
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            _buildHallSummary(name, basePrice),
+            const SizedBox(height: 8),
+            if (_hasPrefilled)
+              _buildPrefilledSummary()
+            else ...[
+              _buildEventTypeSection(),
+              _buildCalendarSection(),
+              _buildTimeSlotSection(),
+            ],
+            _buildGuestsSection(),
+            
+            if (_availableServices.isNotEmpty) _buildServicesSection(),
+            
+            const SizedBox(height: 100),
+          ],
+        ),
       ),
       bottomNavigationBar: _buildConfirmBar(basePrice),
     );
@@ -893,9 +873,6 @@ class _BookingScreenState extends State<BookingScreen> {
         });
       });
 
-      // ✅ تشغيل الأنميشن هنا فور نجاح الحجز والخصم!
-      _confettiController.play();
-
       try {
         final hallDoc = await FirebaseFirestore.instance.collection('halls').doc(widget.hallId).get();
         final providerId = hallDoc.data()?['providerId'] ?? '';
@@ -914,43 +891,64 @@ class _BookingScreenState extends State<BookingScreen> {
 
       if (!mounted) return;
       
-      // ✅ عرض رسالة النجاح بعد ثانية واحدة من بدء الأنميشن ليستمتع المستخدم بالمفرقعات
-      await Future.delayed(const Duration(milliseconds: 800));
-
+      // ✅ عرض رسالة النجاح مع المفرقعات (تم وضع المفرقعات داخل النافذة لتظهر فوق كل شيء)
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          backgroundColor: Colors.white,
-          title: const Row(
+        builder: (dialogContext) {
+          
+          // تشغيل الأنميشن هنا
+          _confettiController.play();
+
+          return Stack(
+            alignment: Alignment.topCenter,
             children: [
-              Icon(Icons.check_circle, color: Colors.green, size: 28),
-              SizedBox(width: 10),
-              Text('تم الحجز بنجاح!', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18)),
-            ],
-          ),
-          content: Text(
-            'تم دفع رسم الحجز بنجاح (60 د.ل) وخصمه من محفظتك.\n\n'
-            'لديك 48 ساعة للتوجه إلى "${widget.hallData['name'] ?? 'القاعة'}" ودفع سعر القاعة كاملاً ($total د.ل).\n\n'
-            'خلال هذه المدة يمكنك إلغاء الحجز واسترداد 60 د.ل كاملة من "حجوزاتي".',
-            style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, height: 1.6),
-          ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              AlertDialog(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                backgroundColor: Colors.white,
+                title: const Row(
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 28),
+                    SizedBox(width: 10),
+                    Text('تم الحجز بنجاح!', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18)),
+                  ],
+                ),
+                content: Text(
+                  'تم دفع رسم الحجز بنجاح (60 د.ل) وخصمه من محفظتك.\n\n'
+                  'لديك 48 ساعة للتوجه إلى "${widget.hallData['name'] ?? 'القاعة'}" ودفع سعر القاعة كاملاً ($total د.ل).\n\n'
+                  'خلال هذه المدة يمكنك إلغاء الحجز واسترداد 60 د.ل كاملة من "حجوزاتي".',
+                  style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, height: 1.6),
+                ),
+                actions: [
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('حسناً', style: TextStyle(fontFamily: 'Tajawal')),
+                  ),
+                ],
               ),
-              onPressed: () => Navigator.pop(context),
-              child: const Text('حسناً', style: TextStyle(fontFamily: 'Tajawal')),
-            ),
-          ],
-        ),
+              // ✅ كود المفرقعات هنا يضمن ظهورها فوق النافذة
+              ConfettiWidget(
+                confettiController: _confettiController,
+                blastDirectionality: BlastDirectionality.explosive, // حركة انفجارية
+                particleDrag: 0.05,
+                emissionFrequency: 0.05,
+                numberOfParticles: 25,
+                gravity: 0.15,
+                shouldLoop: false,
+                colors: const [Colors.green, Colors.blue, Colors.pink, Colors.orange, Colors.purple, Colors.amber],
+              ),
+            ],
+          );
+        },
       );
+      
       if (!mounted) return;
-      Navigator.pop(context);
+      Navigator.pop(context); // للعودة من صفحة الحجز إلى صفحة القاعة بعد إغلاق رسالة النجاح
     } catch (e) {
       String errorMsg = e.toString().replaceAll('Exception: ', '');
       _showError(errorMsg.contains('رصيد محفظتك غير كافٍ') 
