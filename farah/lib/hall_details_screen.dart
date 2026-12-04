@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:http/http.dart' as http;
+import 'package:confetti/confetti.dart'; // ✅ تمت إضافة المفرقعات
 import 'dart:convert';
 import 'features/add_review_screen.dart';
 import 'features/auth/presentation/screens/login_screen_farah.dart';
@@ -55,6 +56,9 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
   bool _loading = false;
   late Map<String, dynamic> _hall;
 
+  // ✅ متحكم المفرقعات
+  late ConfettiController _confettiController;
+
   bool get _isGuest => FirebaseAuth.instance.currentUser == null;
 
   static const List<String> _timeSlots = [
@@ -82,12 +86,14 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
     if (_selectedDate != null) {
       _calendarMonth = DateTime(_selectedDate!.year, _selectedDate!.month);
     }
+    _confettiController = ConfettiController(duration: const Duration(seconds: 4));
     _loadBookedDates();
   }
 
   @override
   void dispose() {
     _pageCtrl.dispose();
+    _confettiController.dispose();
     super.dispose();
   }
 
@@ -98,7 +104,6 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
     return p is int ? p : int.tryParse(p.toString()) ?? 0;
   }
 
-  // ✅ قراءة الصور المتعددة
   List<String> _getImages(Map<String, dynamic> hall) {
     if (hall['images'] is List && (hall['images'] as List).isNotEmpty) {
       return List<String>.from(hall['images']);
@@ -183,51 +188,68 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 300,
-            pinned: true,
-            elevation: 0,
-            backgroundColor: primary,
-            leading: IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle),
-                child: const Icon(Icons.arrow_back, color: textDark, size: 20),
-              ),
-              onPressed: () => Navigator.pop(context),
-            ),
-            actions: [
-              // ✅ زر الفيديو (إذا وجد)
-              if (_hall['videoUrl'] != null && _hall['videoUrl'].toString().isNotEmpty)
-                IconButton(
+      // ✅ تغليف الشاشة بـ Stack لظهور المفرقعات فوق كل شيء
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 300,
+                pinned: true,
+                elevation: 0,
+                backgroundColor: primary,
+                leading: IconButton(
                   icon: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle),
-                    child: const Icon(Icons.play_circle_outline, color: primary, size: 20),
+                    child: const Icon(Icons.arrow_back, color: textDark, size: 20),
                   ),
-                  onPressed: () => _openVideo(_hall['videoUrl']),
+                  onPressed: () => Navigator.pop(context),
                 ),
-              // زر المشاركة
-              IconButton(
-                icon: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle),
-                  child: const Icon(Icons.share_outlined, color: textDark, size: 20),
-                ),
-                onPressed: _shareHall,
+                actions: [
+                  if (_hall['videoUrl'] != null && _hall['videoUrl'].toString().isNotEmpty)
+                    IconButton(
+                      icon: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle),
+                        child: const Icon(Icons.play_circle_outline, color: primary, size: 20),
+                      ),
+                      onPressed: () => _openVideo(_hall['videoUrl']),
+                    ),
+                  IconButton(
+                    icon: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle),
+                      child: const Icon(Icons.share_outlined, color: textDark, size: 20),
+                    ),
+                    onPressed: _shareHall,
+                  ),
+                ],
+                flexibleSpace: FlexibleSpaceBar(background: _buildImageGallery(images)),
               ),
+              if (images.length > 1) SliverToBoxAdapter(child: _buildThumbnails(images)),
+              SliverToBoxAdapter(child: _buildInfoSection(name, city, rating, capacity, description)),
+              SliverToBoxAdapter(child: _buildBookingCard()),
+              SliverToBoxAdapter(child: _buildPaymentSummaryCard()),
+              SliverToBoxAdapter(child: _buildReviewsSection()),
+              SliverToBoxAdapter(child: _buildSimilarHallsSection(city)),
+              const SliverToBoxAdapter(child: SizedBox(height: 100)),
             ],
-            flexibleSpace: FlexibleSpaceBar(background: _buildImageGallery(images)),
           ),
-          if (images.length > 1) SliverToBoxAdapter(child: _buildThumbnails(images)),
-          SliverToBoxAdapter(child: _buildInfoSection(name, city, rating, capacity, description)),
-          SliverToBoxAdapter(child: _buildBookingCard()),
-          SliverToBoxAdapter(child: _buildPaymentSummaryCard()),
-          SliverToBoxAdapter(child: _buildReviewsSection()),
-          SliverToBoxAdapter(child: _buildSimilarHallsSection(city)),
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          // ✅ طبقة المفرقعات
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirectionality: BlastDirectionality.explosive,
+              particleDrag: 0.05,
+              emissionFrequency: 0.05,
+              numberOfParticles: 25,
+              gravity: 0.1,
+              shouldLoop: false,
+              colors: const [Colors.green, Colors.blue, Colors.pink, Colors.orange, Colors.purple, Colors.amber],
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: _buildBottomBar(),
@@ -426,7 +448,6 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
           const SizedBox(height: 10),
           Text(description, style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, height: 1.7)),
           
-          // ✅ عرض الخدمات الإضافية بأسعار
           if (additionalServices.isNotEmpty) ...[
             const SizedBox(height: 24),
             const Row(
@@ -1230,7 +1251,7 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════
-  // ✅ تأكيد الحجز
+  // ✅ تأكيد الحجز (مع الخصم من المحفظة والمفرقعات)
   // ═══════════════════════════════════════════════════════════
   Future<void> _confirmBooking() async {
     if (_selectedEventType == null) { _showError('الرجاء اختيار نوع المناسبة'); return; }
@@ -1300,15 +1321,45 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
       final total = _basePrice;
       final expiresAt = DateTime.now().add(const Duration(hours: 48));
 
-      final bookingRef = await FirebaseFirestore.instance.collection('bookings').add({
-        'userId': uid, 'hallId': _hallId, 'hallName': _hall['name'] ?? '', 'hallImage': _hall['image'] ?? _hall['coverImage'] ?? '',
-        'eventType': _selectedEventType, 'timeSlot': _selectedTimeSlot, 'eventDate': Timestamp.fromDate(_selectedDate!), 'guestsCount': _guestsCount,
-        'basePrice': _basePrice, 'totalPrice': total, 'commission': APP_COMMISSION, 'providerNet': total,
-        'status': 'pending', 'paymentStatus': 'unpaid', 'createdAt': FieldValue.serverTimestamp(),
-        'expiresAt': Timestamp.fromDate(expiresAt), 'refundEligibleUntil': Timestamp.fromDate(expiresAt),
+      // 🚨 التعديل الجديد: استخدام Transaction لضمان الخصم والحجز معاً
+      final userRef = FirebaseFirestore.instance.collection('users').doc(uid);
+      final bookingRef = FirebaseFirestore.instance.collection('bookings').doc();
+      final transactionRef = FirebaseFirestore.instance.collection('transactions').doc();
+
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final userSnapshot = await transaction.get(userRef);
+        if (!userSnapshot.exists) throw Exception('بيانات المستخدم غير موجودة');
+
+        final currentBalance = (userSnapshot.data()?['walletBalance'] ?? 0).toDouble();
+        
+        if (currentBalance < APP_COMMISSION) {
+          throw Exception('عذراً، رصيد محفظتك غير كافٍ لدفع رسم الحجز (60 د.ل). يرجى شحن المحفظة أولاً.');
+        }
+
+        // 1. خصم المبلغ من المحفظة
+        transaction.update(userRef, {'walletBalance': currentBalance - APP_COMMISSION});
+
+        // 2. تسجيل العملية
+        transaction.set(transactionRef, {
+          'userId': uid,
+          'amount': APP_COMMISSION,
+          'type': 'payment',
+          'description': 'دفع رسم حجز قاعة (${_hall['name'] ?? ''})',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        // 3. إنشاء الحجز
+        transaction.set(bookingRef, {
+          'userId': uid, 'hallId': _hallId, 'hallName': _hall['name'] ?? '', 'hallImage': _hall['image'] ?? _hall['coverImage'] ?? '',
+          'eventType': _selectedEventType, 'timeSlot': _selectedTimeSlot, 'eventDate': Timestamp.fromDate(_selectedDate!), 'guestsCount': _guestsCount,
+          'basePrice': _basePrice, 'totalPrice': total, 'commission': APP_COMMISSION, 'providerNet': total,
+          'status': 'pending', 
+          'paymentStatus': 'commission_paid', 'createdAt': FieldValue.serverTimestamp(),
+          'expiresAt': Timestamp.fromDate(expiresAt), 'refundEligibleUntil': Timestamp.fromDate(expiresAt),
+        });
       });
 
-      await bookingRef.update({'paymentStatus': 'commission_paid'});
+      _confettiController.play(); // تشغيل المفرقعات
 
       try {
         await http.post(Uri.parse(NOTIFY_HALL_URL), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'bookingId': bookingRef.id})).timeout(const Duration(seconds: 10));
@@ -1328,7 +1379,8 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
 
       if (!mounted) return;
       
-      // ✅ النص المعدل هنا (لم يعد يفرض دفع المبلغ كاملاً)
+      await Future.delayed(const Duration(milliseconds: 500)); // تأخير بسيط لظهور المفرقعات
+
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -1336,7 +1388,7 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           backgroundColor: Colors.white,
           title: const Row(children: [Icon(Icons.check_circle, color: Colors.green, size: 28), SizedBox(width: 10), Text('تم الحجز المبدئي!', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18))]),
-          content: Text('تم دفع رسم الحجز بنجاح (60 د.ل).\n\nلديك 48 ساعة للتوجه إلى "${_hall['name'] ?? 'القاعة'}" لإتمام إجراءات الحجز ودفع المبلغ المطلوب (حسب سياسة القاعة).\n\nخلال هذه المدة يمكنك إلغاء الحجز واسترداد 60 د.ل كاملة من "حجوزاتي".', style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, height: 1.6)),
+          content: Text('تم دفع رسم الحجز بنجاح (60 د.ل) وخصمه من محفظتك.\n\nلديك 48 ساعة للتوجه إلى "${_hall['name'] ?? 'القاعة'}" لإتمام إجراءات الحجز ودفع المبلغ المطلوب (حسب سياسة القاعة).\n\nخلال هذه المدة يمكنك إلغاء الحجز واسترداد 60 د.ل كاملة من "حجوزاتي".', style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, height: 1.6)),
           actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: () => Navigator.pop(context), child: const Text('حسناً', style: TextStyle(fontFamily: 'Tajawal')))],
         ),
       );
@@ -1344,7 +1396,8 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
-      _showError('فشل الحجز: $e');
+      String errorMsg = e.toString().replaceAll('Exception: ', '');
+      _showError(errorMsg.contains('رصيد محفظتك غير كافٍ') ? 'رصيد محفظتك غير كافٍ (تحتاج 60 د.ل)' : 'فشل الحجز: $errorMsg');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -1386,7 +1439,6 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
   }
 
   Future<void> _openDirections(String city, String name) async {
-    // ✅ التحقق من وجود mapUrl أولاً
     final mapUrl = _hall['mapUrl'];
     if (mapUrl != null && mapUrl.toString().isNotEmpty) {
       final uri = Uri.parse(mapUrl.toString());
@@ -1422,7 +1474,6 @@ class _HallDetailsScreenState extends State<HallDetailsScreen> {
     }
   }
 
-  // ✅ دالة فتح الفيديو
   Future<void> _openVideo(String videoUrl) async {
     final uri = Uri.parse(videoUrl);
     try {
