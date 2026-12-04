@@ -90,14 +90,28 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
     for (var booking in allBookings) {
       final data = booking.data();
       final status = data['status'] ?? '';
+      final paymentStatus = data['paymentStatus'] ?? 'unpaid';
       final eventDate = data['eventDate'] is Timestamp ? (data['eventDate'] as Timestamp).toDate() : null;
+      final expiresAt = data['expiresAt'] is Timestamp ? (data['expiresAt'] as Timestamp).toDate() : null;
 
+      // إذا كان مؤكداً وانتهى تاريخه، نعتبره مكتمل
       if (status == 'confirmed' && eventDate != null && eventDate.isBefore(DateTime.now())) {
         try {
           await booking.reference.update({'status': 'completed'});
           data['status'] = 'completed'; 
         } catch (e) {
           debugPrint('Error auto-completing booking: $e');
+        }
+      }
+
+      // ✅ التحديث الجديد: إذا كان بانتظار الحضور وانتهى وقت الانتظار، نعتبره منتهي
+      final isWaitingStatus = status == 'pending_attendance' || (status == 'pending' && paymentStatus == 'commission_paid');
+      if (isWaitingStatus && expiresAt != null && expiresAt.isBefore(DateTime.now())) {
+        try {
+          await booking.reference.update({'status': 'expired'});
+          data['status'] = 'expired'; 
+        } catch (e) {
+          debugPrint('Error auto-expiring booking: $e');
         }
       }
     }
@@ -167,7 +181,6 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
 
         final data = snap.data!;
         final bookings = data['bookings'] as List<QueryDocumentSnapshot<Map<String, dynamic>>>;
-        final halls = data['halls'] as List<QueryDocumentSnapshot<Map<String, dynamic>>>;
         final userMap = data['userMap'] as Map<String, String>;
 
         return CustomScrollView(
@@ -840,8 +853,17 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
     final status = data['status'] ?? 'pending';
     final paymentStatus = data['paymentStatus'] ?? 'unpaid';
     
-    final isActuallyWaiting = status == 'pending_attendance' || (status == 'pending' && paymentStatus == 'commission_paid');
-    final displayStatus = isActuallyWaiting ? 'pending_attendance' : status;
+    // ✅ التعديل الجديد لفصل الحالة بدقة
+    final expiresAt = data['expiresAt'] as Timestamp?;
+    final bool isTimeExpired = expiresAt != null && expiresAt.toDate().isBefore(DateTime.now());
+    
+    final bool isWaitingStatus = status == 'pending_attendance' || (status == 'pending' && paymentStatus == 'commission_paid');
+    final bool isExpired = isWaitingStatus && isTimeExpired;
+    final bool isActuallyWaiting = isWaitingStatus && !isTimeExpired;
+
+    String displayStatus = status;
+    if (isActuallyWaiting) displayStatus = 'pending_attendance';
+    if (isExpired) displayStatus = 'expired';
 
     final eventType = data['eventType'] ?? 'مناسبة';
     final timeSlot = data['timeSlot'] ?? '';
@@ -857,8 +879,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
     final eventColor = eventInfo['color'] as Color;
     final dateStr = eventDate != null ? DateFormat('yyyy/MM/dd').format(eventDate) : 'غير محدد';
     
-    final showCountdown = isActuallyWaiting && !isManual;
-    final remainingTime = showCountdown ? _getRemainingTime(data) : '';
+    final remainingTime = _getRemainingTime(data);
 
     return Container(
       decoration: BoxDecoration(
@@ -866,7 +887,8 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(color: primary.withValues(alpha: 0.06), blurRadius: 15, offset: const Offset(0, 5))],
         border: isManual ? Border.all(color: Colors.blue.withValues(alpha: 0.3), width: 1.5)
-            : (showCountdown ? Border.all(color: Colors.orange.withValues(alpha: 0.4), width: 1.5) : null),
+            : (isActuallyWaiting ? Border.all(color: Colors.orange.withValues(alpha: 0.4), width: 1.5) : 
+              (isExpired ? Border.all(color: Colors.grey.withValues(alpha: 0.3), width: 1.5) : null)),
       ),
       child: Column(
         children: [
@@ -932,7 +954,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
             ),
           ),
           
-          if (showCountdown)
+          if (isActuallyWaiting)
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               padding: const EdgeInsets.all(10),
@@ -944,6 +966,19 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                   const Text('يجب أن يحضر العميل خلال:', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 11)),
                   const Spacer(),
                   Text(remainingTime, style: const TextStyle(fontFamily: 'Tajawal', color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            )
+          else if (isExpired && !isManual)
+             Container(
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                children: [
+                  const Icon(Icons.timer_off, color: Colors.grey, size: 18),
+                  const SizedBox(width: 8),
+                  const Text('انتهت مدة الانتظار ولم يتم تأكيد الحضور', style: TextStyle(fontFamily: 'Tajawal', color: Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
@@ -996,36 +1031,27 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                       ],
                     ),
                   if (!isManual) ...[
-                    // 1. إذا كان الحجز جديداً ولم يدفع العمولة
-                    if (status == 'pending' && !isActuallyWaiting) _buildNewBookingActions(docId),
+                    if (status == 'pending' && !isActuallyWaiting && !isExpired) _buildNewBookingActions(docId),
                     
-                    // 2. إذا كان بانتظار الحضور، نتحقق من الوقت
-                    if (isActuallyWaiting) ...[
-                      // إذا لم تنتهِ المدة، نعرض زر التأكيد
-                      if (remainingTime != 'انتهت المدة' && remainingTime.isNotEmpty) 
-                        _buildCheckInActions(docId)
-                      else
-                        // إذا انتهت المدة، نعرض رسالة أن الحجز انتهى (أو زر للإلغاء)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          margin: const EdgeInsets.only(top: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'انتهت مهلة الحضور، لم يتم تأكيد الحجز',
-                              style: TextStyle(fontFamily: 'Tajawal', color: Colors.grey, fontSize: 13, fontWeight: FontWeight.bold),
-                            ),
+                    if (isActuallyWaiting) _buildCheckInActions(docId)
+                    else if (isExpired) 
+                       Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        margin: const EdgeInsets.only(top: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'انتهت مهلة الحضور، لم يتم تأكيد الحجز',
+                            style: TextStyle(fontFamily: 'Tajawal', color: Colors.grey, fontSize: 13, fontWeight: FontWeight.bold),
                           ),
                         ),
-                    ],
-                    
-                    // 3. إذا كان مؤكداً
-                    if (status == 'confirmed') _buildCompleteAction(docId, eventDate),
+                      )
+                    else if (status == 'confirmed') _buildCompleteAction(docId, eventDate),
                   ] else ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
@@ -1053,7 +1079,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                 ],
               ),
             ),
-          ] else if (isActuallyWaiting || (status == 'pending' && !isManual)) ...[
+          ] else if (isActuallyWaiting || isExpired || (status == 'pending' && !isManual)) ...[
              Padding(
                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                child: GestureDetector(
