@@ -34,6 +34,7 @@ jobs:
         run: |
           cd farah
           flutter clean
+          flutter pub cache clean -f
           flutter pub get
 
       - name: Build APK (بعد المحاولة عند أخطاء الشبكة)
