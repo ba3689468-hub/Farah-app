@@ -30,23 +30,26 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('farah/android/**/*.gradle*', 'farah/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Install dependencies
-        run: cd farah && flutter pub get
+      - name: Clean and Install dependencies
+        run: |
+          cd farah
+          flutter clean
+          flutter pub get
 
-      - name: Build APK (يعيد المحاولة عند أخطاء الشبكة)
+      - name: Build APK (بعد المحاولة عند أخطاء الشبكة)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           cd farah
           for attempt in 1 2 3; do
-            echo "المحاولة رقم $attempt"
+            echo "🔄 المحاولة $attempt"
             if flutter build apk --debug --split-per-abi \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"; then
               exit 0
             fi
-            echo "فشلت المحاولة، ننتظر قبل الإعادة..."
+            echo "❌ فشلت المحاولة، سأنتظر قليل الإعادة..."
             sleep $((attempt * 60))
           done
           exit 1
