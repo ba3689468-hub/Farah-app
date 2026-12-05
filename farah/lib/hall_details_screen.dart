@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:http/http.dart' as http;
-import 'package:confetti/confetti.dart'; // ✅ تمت إضافة المفرقعات
+import 'package:farah/core/widgets/simple_confetti.dart';
 import 'dart:convert';
 import 'features/add_review_screen.dart';
 import 'features/auth/presentation/screens/login_screen_farah.dart';
