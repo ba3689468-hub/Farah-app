@@ -18,6 +18,7 @@ import 'hall_details_screen.dart';
 import 'my_bookings_screen.dart';
 import 'features/stores_list_screen.dart';
 import 'core/widgets/shimmer_loading.dart';
+import 'cart_screen.dart'; // ✅ تم التأكد من وجود هذا الاستيراد
 
 class HallListScreen extends StatefulWidget {
   const HallListScreen({super.key});
@@ -34,9 +35,8 @@ class _HallListScreenState extends State<HallListScreen> {
   int _currentIndex = 0;
   bool _isGrid = false;
   
-  // ✅ متغيرات فلتر السعر
   RangeValues _searchPriceRange = const RangeValues(0, 50000); 
-  final double _maxPrice = 50000; // أقصى سعر للفلتر
+  final double _maxPrice = 50000; 
 
   String _selectedType = 'الكل';
   String _selectedCity = 'الكل';
@@ -135,8 +135,8 @@ class _HallListScreenState extends State<HallListScreen> {
           index: _currentIndex,
           children: [
             _buildHome(),
-            const ExploreScreen(), 
-            const FavoritesScreen(),
+            const CartScreen(), // ✅ فتح صفحة السلة
+            const FavoritesScreen(), // ✅ فتح صفحة المفضلة
             const MyBookingsScreen(),
             const SimpleProfileScreen(), 
           ],
@@ -157,7 +157,9 @@ class _HallListScreenState extends State<HallListScreen> {
         if (!_isAdvancedFiltering) SliverToBoxAdapter(child: _buildHeroBannersCarousel()),
         
         if (!_isAdvancedFiltering) SliverToBoxAdapter(child: _buildCategoryIcons()),
+        
         SliverToBoxAdapter(child: _buildFeaturedTitle()),
+        
         if (_isAdvancedFiltering)
           _buildFilteredHallsSection()
         else
@@ -293,7 +295,6 @@ class _HallListScreenState extends State<HallListScreen> {
           }),
           const Spacer(),
           
-          // ✅ الشعار بدون دائرة خلفية
           SizedBox(
             width: 55, height: 55,
             child: ClipOval(
@@ -406,7 +407,6 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
-  // ✅ واجهة البحث مع زر الفلتر العصري
   Widget _buildAdvancedSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
@@ -443,7 +443,6 @@ class _HallListScreenState extends State<HallListScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                // زر إزالة الفلاتر
                 if (_searchCity != null || _searchDate != null || _searchTimeSlot != null || _searchEventType != null || _searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice)
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
@@ -460,7 +459,6 @@ class _HallListScreenState extends State<HallListScreen> {
                     ),
                   ),
                   
-                // زر فلتر السعر (عصري وأنيق)
                 GestureDetector(
                   onTap: _showPriceFilterSheet,
                   child: AnimatedContainer(
@@ -484,7 +482,6 @@ class _HallListScreenState extends State<HallListScreen> {
                 ),
                 const SizedBox(width: 10),
                 
-                // زر البحث
                 Expanded(
                   child: GestureDetector(
                     onTap: _performAdvancedSearch,
@@ -544,7 +541,6 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
-  // ✅ نافذة تحديد السعر (عصرية وأنيقة)
   void _showPriceFilterSheet() {
     RangeValues tempRange = _searchPriceRange;
     showModalBottomSheet(
@@ -826,7 +822,6 @@ class _HallListScreenState extends State<HallListScreen> {
         }).toList();
       }
 
-      // ✅ تطبيق فلتر السعر في البحث
       if (_searchPriceRange.start > 0 || _searchPriceRange.end < _maxPrice) {
         filteredHalls = filteredHalls.where((doc) {
           final data = doc.data() as Map<String, dynamic>;
@@ -970,7 +965,7 @@ class _HallListScreenState extends State<HallListScreen> {
 
   Widget _buildCategoryIcons() {
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 8, bottom: 0), // ✅ تقليل المسافة السفلية
       child: SizedBox(
         height: 110,
         child: ListView.separated(
@@ -1021,11 +1016,45 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
+  // ✅ التعديل هنا: إزالة "قاعات مميزة" ووضع زر "استكشاف" وتقليل الفراغ
   Widget _buildFeaturedTitle() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10), // ✅ تقليل المسافة العلوية والسفلية
       child: Row(
         children: [
+          if (_isAdvancedFiltering)
+            const Text(
+              'نتائج البحث',
+              style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold),
+            )
+          else
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'الكل')),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.explore_outlined, color: primary, size: 20),
+                    SizedBox(width: 6),
+                    Text(
+                      'استكشاف',
+                      style: TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const Spacer(),
           if (!_isAdvancedFiltering)
             GestureDetector(
               onTap: () => setState(() => _isGrid = !_isGrid),
@@ -1039,11 +1068,6 @@ class _HallListScreenState extends State<HallListScreen> {
                 child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
               ),
             ),
-          const Spacer(),
-          Text(
-            _isAdvancedFiltering ? 'نتائج البحث' : 'قاعات مميزة',
-            style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold),
-          ),
         ],
       ),
     );
@@ -1356,8 +1380,8 @@ class _HallListScreenState extends State<HallListScreen> {
   Widget _buildBottomNav() {
     final items = [
       {'icon': Icons.home_outlined, 'active': Icons.home, 'label': 'الرئيسية'},
-      {'icon': Icons.explore_outlined, 'active': Icons.explore, 'label': 'استكشف'},
-      {'icon': Icons.favorite_border, 'active': Icons.favorite, 'label': 'المفضلة'},
+      {'icon': Icons.shopping_bag_outlined, 'active': Icons.shopping_bag, 'label': 'السلة'}, 
+      {'icon': Icons.favorite_border, 'active': Icons.favorite, 'label': 'المفضلة'}, 
       {'icon': Icons.event_note_outlined, 'active': Icons.event_note, 'label': 'حجوزاتي'},
       {'icon': Icons.person_outline, 'active': Icons.person, 'label': 'حسابي'},
     ];
@@ -1439,7 +1463,7 @@ class _HallListScreenState extends State<HallListScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// شاشة الملف الشخصي المبسطة
+// شاشة الملف الشخصي المبسطة (موجودة في نفس الملف)
 // ═══════════════════════════════════════════════
 class SimpleProfileScreen extends StatefulWidget {
   const SimpleProfileScreen({super.key});
