@@ -18,7 +18,7 @@ import 'hall_details_screen.dart';
 import 'my_bookings_screen.dart';
 import 'features/stores_list_screen.dart';
 import 'core/widgets/shimmer_loading.dart';
-import 'cart_screen.dart'; // ✅ تم التأكد من وجود هذا الاستيراد
+import 'cart_screen.dart'; 
 
 class HallListScreen extends StatefulWidget {
   const HallListScreen({super.key});
@@ -33,7 +33,7 @@ class _HallListScreenState extends State<HallListScreen> {
   static const Color textLight = AppColors.textSecondary;
 
   int _currentIndex = 0;
-  bool _isGrid = false;
+  bool _isGrid = true; 
   
   RangeValues _searchPriceRange = const RangeValues(0, 50000); 
   final double _maxPrice = 50000; 
@@ -135,8 +135,8 @@ class _HallListScreenState extends State<HallListScreen> {
           index: _currentIndex,
           children: [
             _buildHome(),
-            const CartScreen(), // ✅ فتح صفحة السلة
-            const FavoritesScreen(), // ✅ فتح صفحة المفضلة
+            const CartScreen(), 
+            const FavoritesScreen(), 
             const MyBookingsScreen(),
             const SimpleProfileScreen(), 
           ],
@@ -965,7 +965,7 @@ class _HallListScreenState extends State<HallListScreen> {
 
   Widget _buildCategoryIcons() {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 0), // ✅ تقليل المسافة السفلية
+      padding: const EdgeInsets.only(top: 8, bottom: 0), 
       child: SizedBox(
         height: 110,
         child: ListView.separated(
@@ -1016,58 +1016,61 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
-  // ✅ التعديل هنا: إزالة "قاعات مميزة" ووضع زر "استكشاف" وتقليل الفراغ
   Widget _buildFeaturedTitle() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10), // ✅ تقليل المسافة العلوية والسفلية
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 15), 
       child: Row(
         children: [
-          if (_isAdvancedFiltering)
-            const Text(
-              'نتائج البحث',
-              style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold),
-            )
-          else
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'الكل')),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'الكل')),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [primary, primaryDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.explore_outlined, color: primary, size: 20),
-                    SizedBox(width: 6),
-                    Text(
-                      'استكشاف',
-                      style: TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: primary.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  )
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.explore, color: Colors.white, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'استكشاف',
+                    style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                  ),
+                ],
               ),
             ),
+          ),
           const Spacer(),
-          if (!_isAdvancedFiltering)
-            GestureDetector(
-              onTap: () => setState(() => _isGrid = !_isGrid),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: primary.withValues(alpha: 0.15), width: 1),
-                ),
-                child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
+          GestureDetector(
+            onTap: () => setState(() => _isGrid = !_isGrid),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: primary.withValues(alpha: 0.15), width: 1),
               ),
+              child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
             ),
+          ),
         ],
       ),
     );
@@ -1115,7 +1118,12 @@ class _HallListScreenState extends State<HallListScreen> {
             child: GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.68),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, 
+                crossAxisSpacing: 12, 
+                mainAxisSpacing: 12, 
+                mainAxisExtent: 280, 
+              ),
               itemCount: docs.length,
               itemBuilder: (context, i) {
                 final data = docs[i].data() as Map<String, dynamic>;
@@ -1298,12 +1306,16 @@ class _HallListScreenState extends State<HallListScreen> {
     final price = hall['price'] ?? 0;
     final rating = (hall['rating'] ?? 0).toDouble();
     final image = hall['image'] ?? hall['coverImage'];
+    final capacity = hall['capacity'] ?? 0;
 
     return GestureDetector(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HallDetailsScreen(hallData: hall))),
       child: Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: primary.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 4))]),
+        decoration: BoxDecoration(
+          color: Colors.white, 
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: primary.withValues(alpha: 0.08), blurRadius: 15, offset: const Offset(0, 5))]
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1312,7 +1324,7 @@ class _HallListScreenState extends State<HallListScreen> {
               child: Stack(
                 children: [
                   SizedBox(
-                    height: 110, width: double.infinity,
+                    height: 130, width: double.infinity,
                     child: image != null
                         ? CachedNetworkImage(
                             imageUrl: image.toString(),
@@ -1332,30 +1344,40 @@ class _HallListScreenState extends State<HallListScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 12, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    const Icon(Icons.location_on_outlined, color: textLight, size: 11),
-                    const SizedBox(width: 2),
-                    Expanded(child: Text(city, style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  ]),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('$price', style: const TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 13, fontWeight: FontWeight.bold)),
-                      Row(children: [
-                        const Icon(Icons.star, color: Colors.amber, size: 11),
-                        Text(rating.toStringAsFixed(1), style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 10, fontWeight: FontWeight.bold)),
-                      ]),
-                    ],
-                  ),
-                ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 14, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 4),
+                        Row(children: [
+                          const Icon(Icons.location_on_outlined, color: textLight, size: 12),
+                          const SizedBox(width: 2),
+                          Expanded(child: Text(city, style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          const Icon(Icons.star, color: Colors.amber, size: 12),
+                          const SizedBox(width: 2),
+                          Text(rating.toStringAsFixed(1), style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 11, fontWeight: FontWeight.bold)),
+                        ]),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          const Icon(Icons.people_outline, color: textLight, size: 12),
+                          const SizedBox(width: 2),
+                          Text('تتسع لـ $capacity ضيف', style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 11)),
+                        ]),
+                      ],
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Text('$price د.ل', style: const TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 15, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -1463,7 +1485,7 @@ class _HallListScreenState extends State<HallListScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// شاشة الملف الشخصي المبسطة (موجودة في نفس الملف)
+// شاشة الملف الشخصي المبسطة
 // ═══════════════════════════════════════════════
 class SimpleProfileScreen extends StatefulWidget {
   const SimpleProfileScreen({super.key});
