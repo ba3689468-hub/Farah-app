@@ -1021,6 +1021,23 @@ class _HallListScreenState extends State<HallListScreen> {
       padding: const EdgeInsets.fromLTRB(20, 15, 20, 15), 
       child: Row(
         children: [
+          // ✅ 1. زر تغيير العرض (أصبح الأول ليظهر على اليمين)
+          GestureDetector(
+            onTap: () => setState(() => _isGrid = !_isGrid),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: primary.withValues(alpha: 0.15), width: 1),
+              ),
+              child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
+            ),
+          ),
+          
+          const Spacer(),
+          
+          // ✅ 2. زر استكشاف (أصبح الأخير ليظهر على اليسار)
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -1056,19 +1073,6 @@ class _HallListScreenState extends State<HallListScreen> {
                   ),
                 ],
               ),
-            ),
-          ),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => setState(() => _isGrid = !_isGrid),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: primary.withValues(alpha: 0.15), width: 1),
-              ),
-              child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
             ),
           ),
         ],
