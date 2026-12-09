@@ -5,7 +5,9 @@ import 'package:farah/core/constants/app_colors.dart';
 
 class AddEditStoreScreen extends StatefulWidget {
   final Map<String, dynamic>? storeData;
-  const AddEditStoreScreen({super.key, this.storeData});
+  final String? initialType; // ✅ تمت إضافة هذا المتغير هنا لحل المشكلة
+
+  const AddEditStoreScreen({super.key, this.storeData, this.initialType});
 
   @override
   State<AddEditStoreScreen> createState() => _AddEditStoreScreenState();
@@ -27,7 +29,10 @@ class _AddEditStoreScreenState extends State<AddEditStoreScreen> {
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.storeData?['name'] ?? '');
-    _categoryCtrl = TextEditingController(text: widget.storeData?['category'] ?? '');
+    
+    // ✅ إذا تم تمرير initialType (من صفحة اختيار النوع)، يتم وضعه في حقل التصنيف تلقائياً
+    _categoryCtrl = TextEditingController(text: widget.storeData?['category'] ?? widget.initialType ?? '');
+    
     _locationCtrl = TextEditingController(text: widget.storeData?['city'] ?? '');
     _logoCtrl = TextEditingController(text: widget.storeData?['logo'] ?? '');
   }
