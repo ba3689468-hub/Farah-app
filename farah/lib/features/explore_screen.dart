@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // تمت إضافتها لضبط شريط الحالة
+import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:farah/core/constants/app_colors.dart';
 import '../hall_details_screen.dart'; 
 import '../core/widgets/shimmer_loading.dart'; 
-import 'package:farah/features/product_details_screen.dart'; 
 import 'package:farah/features/store_details_screen.dart'; 
 
 class ExploreScreen extends StatefulWidget {
@@ -18,22 +17,24 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   static const Color primary = AppColors.primary;
+  static const Color primaryDark = AppColors.primaryDark;
   static const Color textDark = AppColors.textPrimary;
   static const Color textLight = AppColors.textSecondary;
-  static const Color rubyRed = Color(0xFFC2185B); // اللون القرمزي الموحد
+  static const Color rubyRed = Color(0xFFC2185B);
+
+  String _selectedCategory = 'الكل';
+  final List<String> _categories = ['الكل', 'قاعات أفراح', 'متاجر', 'فساتين', 'تجميل', 'ضيافة'];
 
   late Future<List<Map<String, dynamic>>> _exploreDataFuture;
-  String _selectedCategory = 'الكل';
-  final List<String> _categories = ['الكل', 'قاعات أفراح', 'متاجر'];
 
   @override
   void initState() {
     super.initState();
-    _selectedCategory = widget.initialFilter; 
-    _fetchExploreData();
+    _selectedCategory = widget.initialFilter == 'قاعات' ? 'قاعات أفراح' : (widget.initialFilter == 'متاجر' ? 'متاجر' : 'الكل');
+    _fetchData();
   }
 
-  void _fetchExploreData() {
+  void _fetchData() {
     setState(() {
       _exploreDataFuture = _getMixedData();
     });
@@ -42,6 +43,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Future<List<Map<String, dynamic>>> _getMixedData() async {
     List<Map<String, dynamic>> mixedList = [];
     try {
+      // جلب القاعات
       final hallsSnapshot = await FirebaseFirestore.instance.collection('halls').get();
       for (var doc in hallsSnapshot.docs) {
         var data = doc.data();
@@ -49,6 +51,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
         data['_type'] = 'hall'; 
         mixedList.add(data);
       }
+      
+      // جلب المتاجر
       final storesSnapshot = await FirebaseFirestore.instance.collection('stores').get(); 
       for (var doc in storesSnapshot.docs) {
         var data = doc.data();
@@ -56,7 +60,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
         data['_type'] = 'store'; 
         mixedList.add(data);
       }
-      mixedList.shuffle();
       return mixedList;
     } catch (e) {
       throw Exception('حدث خطأ في جلب البيانات: $e');
@@ -65,61 +68,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // ضبط لون أيقونات شريط الحالة العلوي
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
     ));
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF8F9FA), // خلفية رمادية فاتحة جداً لتبدأ البطاقات البيضاء بالظهور
       body: Column(
         children: [
-          // ✅ الهيدر الأحمر الطويل (مثل المتاجر)
-          _buildLargeRubyHeader(),
-
-          // شريط التصنيفات (على الخلفية البيضاء مثل المتاجر)
-          Container(
-            height: 50,
-            margin: const EdgeInsets.only(bottom: 10, top: 15),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, i) {
-                final isSelected = _selectedCategory == _categories[i];
-                return GestureDetector(
-                  onTap: () => setState(() => _selectedCategory = _categories[i]),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected ? primary : Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: isSelected ? [
-                        BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))
-                      ] : [],
-                      border: Border.all(color: isSelected ? primary : Colors.grey.withValues(alpha: 0.2)),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _categories[i],
-                        style: TextStyle(
-                          fontFamily: 'Tajawal',
-                          color: isSelected ? Colors.white : textDark,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+          _buildRubyHeader(),
+          _buildCategoryChips(),
           
-          // قائمة العرض
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future: _exploreDataFuture,
@@ -135,20 +95,36 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 }
 
                 List<Map<String, dynamic>> displayData = snapshot.data!;
+                
+                // فلترة البيانات بناءً على التصنيف المختار
                 if (_selectedCategory == 'قاعات أفراح') {
                   displayData = displayData.where((item) => item['_type'] == 'hall').toList();
                 } else if (_selectedCategory == 'متاجر') {
                   displayData = displayData.where((item) => item['_type'] == 'store').toList();
+                } else if (_selectedCategory != 'الكل') {
+                  // فلترة حسب تصنيف المتجر (إذا كان موجوداً في قاعدة البيانات)
+                  displayData = displayData.where((item) => item['category'] == _selectedCategory).toList();
                 }
 
-                if (displayData.isEmpty) {
-                   return const Center(child: Text('لا يوجد شيء في هذا القسم', style: TextStyle(fontFamily: 'Tajawal')));
-                }
+                // تقسيم البيانات لأقسام
+                final halls = displayData.where((item) => item['_type'] == 'hall').toList();
+                final stores = displayData.where((item) => item['_type'] == 'store').toList();
 
-                return ListView.builder(
-                  padding: const EdgeInsets.only(left: 16, right: 16, bottom: 100, top: 5),
-                  itemCount: displayData.length,
-                  itemBuilder: (context, i) => _buildModernCard(displayData[i]),
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 100),
+                  children: [
+                    if (halls.isNotEmpty) 
+                      _buildSection('قاعات أفراح مميزة', halls, isHall: true),
+                    
+                    if (stores.isNotEmpty) 
+                      _buildSection('متاجر وخدمات', stores, isHall: false),
+                      
+                    if (halls.isEmpty && stores.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(40),
+                        child: Center(child: Text('لا يوجد شيء في هذا القسم', style: TextStyle(fontFamily: 'Tajawal'))),
+                      ),
+                  ],
                 );
               },
             ),
@@ -158,8 +134,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  // ✅ الهيدر الأحمر الطويل مع شريط البحث
-  Widget _buildLargeRubyHeader() {
+  // ✅ الهيدر القرمزي
+  Widget _buildRubyHeader() {
     final top = MediaQuery.of(context).padding.top;
     return Container(
       padding: EdgeInsets.only(top: top + 12, bottom: 20),
@@ -169,7 +145,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ),
       child: Column(
         children: [
-          // شريط العنوان
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
@@ -178,12 +153,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 const Spacer(),
                 const Text('استكشاف', style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                 const Spacer(),
-                const SizedBox(width: 42), // مساحة فارغة لتوسيط العنوان
+                const SizedBox(width: 42), 
               ],
             ),
           ),
           const SizedBox(height: 16),
-          // شريط البحث
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 20),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -195,7 +169,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               children: [
                 Icon(Icons.search, color: rubyRed),
                 SizedBox(width: 10),
-                Text('ابحث عن متجر أو تصنيف...', style: TextStyle(fontFamily: 'Tajawal', color: Colors.grey, fontSize: 14)),
+                Text('ابحث عن قاعة أو متجر...', style: TextStyle(fontFamily: 'Tajawal', color: Colors.grey, fontSize: 14)),
               ],
             ),
           ),
@@ -219,13 +193,95 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  // ✅ بطاقة العرض
-  Widget _buildModernCard(Map<String, dynamic> item) {
-    final isHall = item['_type'] == 'hall';
+  // ✅ شريط التصنيفات الأفقي (Chips)
+  Widget _buildCategoryChips() {
+    return Container(
+      height: 60,
+      margin: const EdgeInsets.only(top: 10),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: _categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final isSelected = _selectedCategory == _categories[i];
+          return GestureDetector(
+            onTap: () => setState(() => _selectedCategory = _categories[i]),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? rubyRed : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: isSelected ? rubyRed : Colors.grey.shade300),
+                boxShadow: isSelected ? [BoxShadow(color: rubyRed.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
+              ),
+              child: Text(
+                _categories[i],
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  color: isSelected ? Colors.white : textDark,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ✅ قسم عرض القائمة الأفقية (مستوحى من الصورة)
+  Widget _buildSection(String title, List<Map<String, dynamic>> items, {required bool isHall}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              GestureDetector(
+                onTap: () {
+                  // هنا يمكنك إضافة كود للانتقال لصفحة تعرض كل عناصر هذا القسم
+                },
+                child: Row(
+                  children: [
+                    const Icon(Icons.arrow_back, color: rubyRed, size: 16), // سهم صغير يشير لليسار
+                    const SizedBox(width: 4),
+                    Text('عرض الكل', style: TextStyle(fontFamily: 'Tajawal', color: rubyRed, fontSize: 13, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 230, // ارتفاع البطاقة
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 16),
+            itemBuilder: (context, i) {
+              return _buildCard(items[i], isHall: isHall);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ✅ تصميم البطاقة (مستوحى من الصورة ولكن بلمسة "فرح")
+  Widget _buildCard(Map<String, dynamic> item, {required bool isHall}) {
     final name = item['name'] ?? (isHall ? 'قاعة' : 'متجر');
     final city = item['city'] ?? item['location'] ?? 'غير محدد'; 
-    final price = item['price'] ?? 0;
-    final rating = double.tryParse(item['rating']?.toString() ?? '0') ?? 0.0;
     final image = item['image'] ?? item['coverImage'];
 
     return GestureDetector(
@@ -236,80 +292,55 @@ class _ExploreScreenState extends State<ExploreScreen> {
           Navigator.push(context, MaterialPageRoute(builder: (_) => StoreDetailsScreen(storeId: item['_id'], storeData: item)));
         }
       },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 20),
-        height: 240, 
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 15, offset: const Offset(0, 8))],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Stack(
-            children: [
-              Positioned.fill(
+      child: SizedBox(
+        width: 160, // عرض البطاقة
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // الصورة
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 160,
+                width: double.infinity,
                 child: (image != null && image.toString().isNotEmpty)
-                    ? CachedNetworkImage(imageUrl: image.toString(), fit: BoxFit.cover, placeholder: (context, url) => Container(color: Colors.grey[200]))
-                    : Container(color: primary.withValues(alpha: 0.1), child: Icon(isHall ? Icons.celebration : Icons.store, color: primary, size: 60)),
+                    ? CachedNetworkImage(
+                        imageUrl: image.toString(), 
+                        fit: BoxFit.cover, 
+                        placeholder: (context, url) => Container(color: Colors.grey[200]),
+                        errorWidget: (context, url, error) => Container(color: primary.withValues(alpha: 0.1), child: Icon(Icons.broken_image, color: primary)),
+                      )
+                    : Container(
+                        color: primary.withValues(alpha: 0.1), 
+                        child: Icon(isHall ? Icons.celebration : Icons.store, color: primary, size: 40)
+                      ),
               ),
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Colors.transparent, Colors.black.withValues(alpha: 0.3), Colors.black.withValues(alpha: 0.85)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0.4, 0.6, 1.0],
-                    ),
-                  ),
+            ),
+            const SizedBox(height: 10),
+            // الاسم
+            Text(
+              name, 
+              style: const TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 15, fontWeight: FontWeight.bold), 
+              maxLines: 1, 
+              overflow: TextOverflow.ellipsis
+            ),
+            const SizedBox(height: 4),
+            // الموقع
+            Row(
+              children: [
+                const Icon(Icons.location_on_outlined, color: textLight, size: 14),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    city, 
+                    style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 12), 
+                    maxLines: 1, 
+                    overflow: TextOverflow.ellipsis
+                  )
                 ),
-              ),
-              Positioned(
-                top: 16, right: 16,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: isHall ? primary : Colors.blueAccent, borderRadius: BorderRadius.circular(20)),
-                  child: Text(isHall ? 'قاعة' : 'متجر', style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                ),
-              ),
-              Positioned(
-                bottom: 20, left: 20, right: 20,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // الموقع
-                        Row(children: [
-                          const Icon(Icons.location_on, color: Colors.white70, size: 16),
-                          const SizedBox(width: 4),
-                          Text(city, style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 14)),
-                        ]),
-                        
-                        // التقييم والسعر (يظهر السعر للقاعات فقط)
-                        Row(children: [
-                          if (rating > 0) ...[
-                            const Icon(Icons.star, color: Colors.amber, size: 18),
-                            const SizedBox(width: 4),
-                            Text(rating.toStringAsFixed(1), style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
-                            const SizedBox(width: 12),
-                          ],
-                          if (isHall) // ✅ السعر يظهر فقط إذا كان قاعة
-                            Text(
-                              '$price د.ل',
-                              style: const TextStyle(fontFamily: 'Tajawal', color: Colors.amber, fontSize: 18, fontWeight: FontWeight.w900),
-                            ),
-                        ]),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );
