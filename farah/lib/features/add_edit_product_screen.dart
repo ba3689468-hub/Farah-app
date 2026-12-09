@@ -1,23 +1,12 @@
-import 'dart:io';
-import 'package:farah/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:cached_network_image/cached_network_image.dart'; // ✅ تمت الإضافة
+import 'package:farah/core/constants/app_colors.dart';
 
 class AddEditProductScreen extends StatefulWidget {
+  final String storeId;
   final Map<String, dynamic>? productData;
-  final String? productId;
-  final String storeId; // ✅ معرف المتجر (إلزامي)
 
-  const AddEditProductScreen({
-    super.key, 
-    this.productData, 
-    this.productId, 
-    required this.storeId, // ✅ تمت الإضافة هنا
-  });
+  const AddEditProductScreen({super.key, required this.storeId, this.productData});
 
   @override
   State<AddEditProductScreen> createState() => _AddEditProductScreenState();
@@ -29,107 +18,58 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   static const Color textLight = AppColors.textSecondary;
 
   final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
-  final _priceCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
+  late TextEditingController _nameCtrl;
+  late TextEditingController _priceCtrl;
+  late TextEditingController _imageCtrl;
+  late TextEditingController _descCtrl;
   
-  String _selectedCategory = 'فساتين';
-  final List<String> _categories = ['فساتين', 'تجميل', 'ضيافة', 'ديكور', 'متاجر أخرى'];
-
-  File? _imageFile;
-  String? _existingImageUrl;
   bool _loading = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.productData != null) {
-      _nameCtrl.text = widget.productData!['name'] ?? '';
-      _priceCtrl.text = widget.productData!['price']?.toString() ?? '';
-      _descCtrl.text = widget.productData!['description'] ?? '';
-      _existingImageUrl = widget.productData!['image'];
-      if (_categories.contains(widget.productData!['category'])) {
-        _selectedCategory = widget.productData!['category'];
-      }
-    }
+    _nameCtrl = TextEditingController(text: widget.productData?['name'] ?? '');
+    _priceCtrl = TextEditingController(text: widget.productData?['price']?.toString() ?? '');
+    _imageCtrl = TextEditingController(text: widget.productData?['image'] ?? '');
+    _descCtrl = TextEditingController(text: widget.productData?['description'] ?? '');
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _priceCtrl.dispose();
+    _imageCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
   }
 
-  // ── اختيار صورة من المعرض ──
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    if (pickedFile != null) {
-      setState(() => _imageFile = File(pickedFile.path));
-    }
-  }
-
-  // ── رفع الصورة إلى Supabase ──
-  Future<String?> _uploadImage() async {
-    if (_imageFile == null) return _existingImageUrl;
-    try {
-      final fileName = 'product_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final path = 'products/${FirebaseAuth.instance.currentUser!.uid}/$fileName';
-      
-      // استخدام نفس bucket القاعات
-      await Supabase.instance.client.storage.from('venue_images').upload(path, _imageFile!);
-      return Supabase.instance.client.storage.from('venue_images').getPublicUrl(path);
-    } catch (e) {
-      print('خطأ في رفع الصورة: $e');
-      return null;
-    }
-  }
-
-  // ── حفظ بيانات المنتج ──
   Future<void> _saveProduct() async {
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _loading = true);
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    
-    // رفع الصورة أولاً
-    final imageUrl = await _uploadImage();
-
-    final data = {
-      'providerId': uid,
-      'storeId': widget.storeId, // ✅ هنا يتم ربط المنتج بالمتجر
-      'name': _nameCtrl.text.trim(),
-      'price': double.tryParse(_priceCtrl.text.trim()) ?? 0.0,
-      'description': _descCtrl.text.trim(),
-      'category': _selectedCategory,
-      'image': imageUrl ?? '',
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
 
     try {
-      if (widget.productId == null) {
-        // إضافة جديد
+      final data = {
+        'storeId': widget.storeId,
+        'name': _nameCtrl.text.trim(),
+        'price': double.tryParse(_priceCtrl.text.trim()) ?? 0.0,
+        'image': _imageCtrl.text.trim(),
+        'description': _descCtrl.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      if (widget.productData == null) {
         data['createdAt'] = FieldValue.serverTimestamp();
         await FirebaseFirestore.instance.collection('products').add(data);
       } else {
-        // تعديل موجود
-        await FirebaseFirestore.instance.collection('products').doc(widget.productId).update(data);
+        await FirebaseFirestore.instance.collection('products').doc(widget.productData!['_id']).update(data);
       }
 
       if (mounted) {
-        Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم حفظ المنتج بنجاح'), backgroundColor: Colors.green),
-        );
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ تم حفظ المنتج', style: TextStyle(fontFamily: 'Tajawal')), backgroundColor: Colors.green));
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ في الحفظ: $e'), backgroundColor: Colors.red),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e', style: TextStyle(fontFamily: 'Tajawal')), backgroundColor: Colors.redAccent));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -137,103 +77,36 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.productData != null;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(widget.productId == null ? 'إضافة منتج' : 'تعديل المنتج', style: const TextStyle(color: Colors.white)),
         backgroundColor: primary,
-        iconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: Colors.white,
+        title: Text(isEditing ? 'تعديل المنتج' : 'إضافة منتج جديد', style: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.bold)),
+        centerTitle: true,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
-              // ── صورة المنتج ──
-              GestureDetector(
-                onTap: _pickImage,
-                child: Container(
-                  height: 180,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
-                  ),
-                  child: _imageFile != null
-                      ? ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.file(_imageFile!, fit: BoxFit.cover))
-                      : _existingImageUrl != null && _existingImageUrl!.isNotEmpty
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(16), 
-                              // ✅ استخدام CachedNetworkImage
-                              child: CachedNetworkImage(
-                                imageUrl: _existingImageUrl!, 
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => const Center(child: CircularProgressIndicator(color: primary)),
-                                errorWidget: (context, url, error) => const Center(child: Icon(Icons.error, color: Colors.red)),
-                              )
-                            )
-                          : const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.add_a_photo, size: 40, color: primary),
-                                SizedBox(height: 8),
-                                Text('اختر صورة للمنتج', style: TextStyle(color: primary)),
-                              ],
-                            ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              
-              // ── اسم المنتج ──
-              TextFormField(
-                controller: _nameCtrl,
-                decoration: _inputDecoration('اسم المنتج'),
-                validator: (v) => v!.isEmpty ? 'الاسم مطلوب' : null,
-              ),
-              const SizedBox(height: 12),
-              
-              // ── السعر ──
-              TextFormField(
-                controller: _priceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: _inputDecoration('السعر (د.ل)'),
-                validator: (v) => v!.isEmpty ? 'السعر مطلوب' : null,
-              ),
-              const SizedBox(height: 12),
-              
-              // ── القسم ──
-              DropdownButtonFormField<String>(
-                value: _selectedCategory,
-                decoration: _inputDecoration('القسم'),
-                items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                onChanged: (v) => setState(() => _selectedCategory = v!),
-              ),
-              const SizedBox(height: 12),
-              
-              // ── الوصف ──
-              TextFormField(
-                controller: _descCtrl,
-                maxLines: 3,
-                decoration: _inputDecoration('الوصف (اختياري)'),
-              ),
-              const SizedBox(height: 24),
-              
-              // ── زر الحفظ ──
+              _buildTextField('اسم المنتج', _nameCtrl, Icons.inventory_2_outlined, (v) => v!.isEmpty ? 'مطلوب' : null),
+              const SizedBox(height: 16),
+              _buildTextField('السعر (د.ل)', _priceCtrl, Icons.attach_money, (v) => v!.isEmpty ? 'مطلوب' : null, isNumber: true),
+              const SizedBox(height: 16),
+              _buildTextField('رابط صورة المنتج (URL)', _imageCtrl, Icons.image_outlined, null),
+              const SizedBox(height: 16),
+              _buildTextField('الوصف (اختياري)', _descCtrl, Icons.description_outlined, null, maxLines: 4),
+              const SizedBox(height: 30),
               SizedBox(
-                width: double.infinity,
-                height: 54,
+                width: double.infinity, height: 54,
                 child: ElevatedButton(
                   onPressed: _loading ? null : _saveProduct,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: _loading 
-                      ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                      : const Text('حفظ المنتج', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  child: _loading ? const CircularProgressIndicator(color: Colors.white) : Text(isEditing ? 'حفظ التعديلات' : 'إضافة المنتج', style: const TextStyle(fontFamily: 'Tajawal', fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -243,16 +116,23 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: textLight),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: primary, width: 1.5)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+  Widget _buildTextField(String label, TextEditingController ctrl, IconData icon, String? Function(String?)? validator, {bool isNumber = false, int maxLines = 1}) {
+    return TextFormField(
+      controller: ctrl,
+      validator: validator,
+      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      maxLines: maxLines,
+      style: const TextStyle(fontFamily: 'Tajawal', color: textDark),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(fontFamily: 'Tajawal', color: textLight),
+        prefixIcon: Icon(icon, color: primary),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade200)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: primary, width: 1.5)),
+      ),
     );
   }
 }
