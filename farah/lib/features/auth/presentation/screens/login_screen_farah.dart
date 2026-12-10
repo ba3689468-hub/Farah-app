@@ -101,7 +101,6 @@ class _FarahGlassLoginScreenState extends ConsumerState<FarahGlassLoginScreen> {
         lastError = e.toString();
         
         // المحاولة الثانية: الصيغة القديمة (مع صفر)
-        // نقوم بها فقط إذا كان الخطأ هو أن المستخدم غير موجود
         if (e.toString().contains('user-not-found') || e.toString().contains('invalid-credential')) {
           try {
             await repo.signIn('0$cleanPhone@farah.app', password);
@@ -379,11 +378,17 @@ class _FarahGlassLoginScreenState extends ConsumerState<FarahGlassLoginScreen> {
                 ),
 
                 const SizedBox(height: 20),
+                
+                // ✅ التعديل الجديد هنا: إضافة تسجيل الخروج لضمان الدخول كزائر
                 TextButton.icon(
-                  onPressed: () {
-                    Navigator.pushReplacement(
+                  onPressed: () async {
+                    // مسح الجلسة السابقة نهائياً
+                    await FirebaseAuth.instance.signOut();
+                    if (!mounted) return;
+                    Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(builder: (_) => const HallListScreen()),
+                      (route) => false,
                     );
                   },
                   icon: const Icon(Icons.person_outline, color: textLight),
