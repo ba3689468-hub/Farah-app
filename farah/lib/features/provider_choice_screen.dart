@@ -6,7 +6,7 @@ import 'package:farah/core/constants/app_colors.dart';
 // import 'hall_provider_dashboard.dart'; 
 // import 'store_provider_dashboard.dart';
 // أو إذا كنت لا تزال تستخدم الملفات القديمة:
-import 'hall_list_screen.dart'; // كبديل مؤقت للتوجيه
+import '../hall_list_screen.dart';
 
 class ProviderChoiceScreen extends StatelessWidget {
   const ProviderChoiceScreen({super.key});
