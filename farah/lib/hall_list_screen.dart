@@ -33,7 +33,7 @@ class _HallListScreenState extends State<HallListScreen> {
   static const Color textLight = AppColors.textSecondary;
 
   int _currentIndex = 0;
-  bool _isGrid = true; 
+  bool _isGrid = true; // تم جعلها true لتظهر كشبكة افتراضياً كما في صورتك
   
   RangeValues _searchPriceRange = const RangeValues(0, 50000); 
   final double _maxPrice = 50000; 
@@ -1021,23 +1021,6 @@ class _HallListScreenState extends State<HallListScreen> {
       padding: const EdgeInsets.fromLTRB(20, 15, 20, 15), 
       child: Row(
         children: [
-          // ✅ 1. زر تغيير العرض (أصبح الأول ليظهر على اليمين)
-          GestureDetector(
-            onTap: () => setState(() => _isGrid = !_isGrid),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: primary.withValues(alpha: 0.15), width: 1),
-              ),
-              child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
-            ),
-          ),
-          
-          const Spacer(),
-          
-          // ✅ 2. زر استكشاف (أصبح الأخير ليظهر على اليسار)
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -1073,6 +1056,19 @@ class _HallListScreenState extends State<HallListScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+          const Spacer(),
+          GestureDetector(
+            onTap: () => setState(() => _isGrid = !_isGrid),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: primary.withValues(alpha: 0.15), width: 1),
+              ),
+              child: Icon(_isGrid ? Icons.view_list : Icons.grid_view, color: primary, size: 18),
             ),
           ),
         ],
@@ -1205,12 +1201,14 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
+  // ✅ تم إضافة السعة هنا في وضع القائمة
   Widget _buildHallVerticalCard(Map<String, dynamic> hall, {bool prefilled = false}) {
     final name = hall['name'] ?? 'قاعة';
     final city = hall['city'] ?? 'غير محدد';
     final price = hall['price'] ?? 0;
     final rating = (hall['rating'] ?? 0).toDouble();
     final image = hall['image'] ?? hall['coverImage'];
+    final capacity = hall['capacity'] ?? 0; 
 
     return GestureDetector(
       onTap: () => Navigator.push(
@@ -1294,6 +1292,12 @@ class _HallListScreenState extends State<HallListScreen> {
                     const Icon(Icons.location_on_outlined, color: textLight, size: 14),
                     const SizedBox(width: 4),
                     Text(city, style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 12)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    const Icon(Icons.people_outline, color: textLight, size: 14),
+                    const SizedBox(width: 4),
+                    Text('تتسع لـ $capacity ضيف', style: const TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 12)),
                   ]),
                 ],
               ),
