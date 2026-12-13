@@ -10,9 +10,7 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
-        // ✅ السطر الجديد: استخدام مرآة Google لتجاوز خطأ 429 Too Many Requests
         maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-        
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -23,6 +21,8 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "8.7.0" apply false
     id("org.jetbrains.kotlin.android") version "2.1.0" apply false
+    // ✅ السطر الجديد والأهم: تعريف إضافة Google Services
+    id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
 include(":app")
