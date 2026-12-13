@@ -1,52 +1,48 @@
 plugins {
-    id("com.google.gms.google-services")
     id("com.android.application")
+    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // ✅ السطر الجديد: تطبيق إضافة Google Services الخاصة بـ Firebase
+    id("com.google.gms.google-services")
 }
 
 android {
-    namespace = "com.farah.farah"
+    // ⚠️ تنبيه هام: تأكد أن هذا الاسم يطابق اسم الحزمة في مشروعك وفي ملف google-services.json
+    namespace = "com.example.farah" 
     compileSdk = flutter.compileSdkVersion
-
-    // ✅ ملاحظة: تأكد أن هذا الإصدار متوافق مع مشروعك، وإلا يمكنك تركه كما هو
-    ndkVersion = "28.2.13676358"
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
+    }
+
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.farah.farah"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 23 // ✅ تم التعديل هنا (كان flutter.minSdkVersion)
+        // ⚠️ تنبيه هام: تأكد أن هذا الاسم يطابق اسم الحزمة في مشروعك
+        applicationId = "com.example.farah" 
+        minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-abi-splits)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // توقيع التطبيق باستخدام مفتاح التصحيح (Debug) مؤقتاً
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
 
-    kotlin {
-        compilerOptions {
-            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        }
-    }
+flutter {
+    source = "../.."
+}
 
-    flutter {
-        source = "../.."
-    }
+dependencies {
+    // يمكنك إضافة أي تبعيات خاصة بالأندرويد هنا إذا لزم الأمر
 }
