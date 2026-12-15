@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("kotlin-android") // ✅ ضروري جداً لتفعيل Kotlin
     id("dev.flutter.flutter-gradle-plugin")
     id("com.google.gms.google-services")
 }
@@ -15,6 +16,7 @@ android {
     }
 
     defaultConfig {
+        // ✅ مطابق لـ package_name في google-services.json
         applicationId = "com.farah.farah"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
