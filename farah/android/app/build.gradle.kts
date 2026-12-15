@@ -1,9 +1,8 @@
 plugins {
     id("com.android.application")
     id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    // ✅ السطر الجديد: تطبيق إضافة Google Services الخاصة بـ Firebase
+    // ✅ تطبيق إضافة Google Services (لـ Firebase)
     id("com.google.gms.google-services")
 }
 
@@ -33,7 +32,6 @@ android {
 
     buildTypes {
         release {
-            // توقيع التطبيق باستخدام مفتاح التصحيح (Debug) مؤقتاً
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -41,8 +39,4 @@ android {
 
 flutter {
     source = "../.."
-}
-
-dependencies {
-    // يمكنك إضافة أي تبعيات خاصة بالأندرويد هنا إذا لزم الأمر
 }
