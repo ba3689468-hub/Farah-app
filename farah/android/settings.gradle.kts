@@ -26,9 +26,9 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     // ✅ تحديث إصدار AGP إلى 9.3.1 (الحد الأدنى المطلوب من Flutter 9.1.1)
     id("com.android.application") version "9.3.1" apply false
-    // ✅ تحديث إصدار Kotlin إلى 2.4.10 (الحد الأدنى المطلوب)
-    id("org.jetbrains.kotlin.android") version "2.4.10" apply false
-    // ✅ إضافة Google Services
+    // ✅ تحديث إصدار Kotlin إلى 2.4.20 (الحد الأدنى المطلوب 2.4.10)
+    id("org.jetbrains.kotlin.android") version "2.4.20" apply false
+    // ✅ إضافة Google Services (لـ Firebase)
     id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
