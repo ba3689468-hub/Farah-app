@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -6,9 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'features/onboarding/onboarding_screen.dart';
-import 'dart:io'; // ✅ ضروري لـ HttpOverrides
 
-// 🟩 إعدادات Firebase
+// 🟩 إعدادات Firebase للويب
 const FirebaseOptions webFirebaseOptions = FirebaseOptions(
   apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
   authDomain: "farah-app-caa99.firebaseapp.com",
@@ -23,25 +25,64 @@ const FirebaseOptions webFirebaseOptions = FirebaseOptions(
 const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
-void main() async {
+Future<void> realMain() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ إجبار التطبيق على استخدام IPv4 لحل مشاكل الاتصال (Failed host lookup)
+  // ✅ إجبار التطبيق على استخدام IPv4
   HttpOverrides.global = _MyHttpOverrides();
 
-  if (kIsWeb) {
-    await Firebase.initializeApp(options: webFirebaseOptions);
-  } else {
-    await Firebase.initializeApp();
+  // ✅ Firebase (مع حماية من الفشل)
+  try {
+    if (kIsWeb) {
+      await Firebase.initializeApp(options: webFirebaseOptions);
+    } else {
+      await Firebase.initializeApp();
+    }
+  } catch (e, st) {
+    debugPrint('Firebase init error: $e\n$st');
   }
 
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  // ✅ Supabase (لا نوقف التطبيق إن فشل)
+  try {
+    if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
+      await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+    } else {
+      debugPrint('⚠️ Supabase URL/KEY فارغة — تأكد من GitHub Secrets');
+    }
+  } catch (e, st) {
+    debugPrint('Supabase init error: $e\n$st');
+  }
 
   runApp(
     const ProviderScope(
       child: FarahApp(),
     ),
   );
+}
+
+void main() {
+  runZonedGuarded(() async {
+    await realMain();
+  }, (error, stack) {
+    runApp(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                'خطأ في بدء التطبيق:\n\n$error\n\n$stack',
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(color: Colors.red, fontSize: 13),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+  });
 }
 
 // ✅ كلاس إجبار الاتصال عبر IPv4
@@ -70,7 +111,6 @@ class FarahApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-
       theme: AppTheme.lightTheme,
       home: const OnboardingScreen(),
     );
