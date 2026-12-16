@@ -21,17 +21,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // ✅ تم ترتيب الصور والنصوص حسب المحتوى المناسب لكل صورة
   final List<Map<String, String>> _pages = const [
     {
-      'image': 'assets/icons/onboard_1.png', // صورة القاعة الفخمة
+      'image': 'assets/icons/onboard_1.jpg', // صورة القاعة الفخمة
       'title': 'أرقى قاعات الأفراح في ليبيا',
       'desc': 'اكتشف قاعات فخمة وتصاميم راقية تليق بليلة العمر، مع تفاصيل كاملة عن السعة والموقع والأسعار.',
     },
     {
-      'image': 'assets/icons/onboard_2.png', // صورة الهاتف في اليد
+      'image': 'assets/icons/onboard_2.jpg', // صورة الهاتف في اليد
       'title': 'تصفح واحجز بسهولة من هاتفك',
       'desc': 'تصفح القاعات والمتاجر، احفظ ما يعجبك في المفضلة، وقارن الخدمات بكل سهولة من مكانك.',
     },
     {
-      'image': 'assets/icons/onboard_3.png', // صورة طاولة الضيافة مع علامة الصح
+      'image': 'assets/icons/onboard_3.jpg', // صورة طاولة الضيافة مع علامة الصح
       'title': 'خدمات متكاملة وتأكيد فوري',
       'desc': 'أضف خدمات الضيافة والتجهيزات، أكد حجزك بضغطة زر، وتابع كل تفاصيل مناسبتك بكل راحة وأمان.',
     },
