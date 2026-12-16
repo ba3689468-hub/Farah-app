@@ -1,207 +1,221 @@
 import 'package:flutter/material.dart';
-// ✅ تم التأكد من المسار الصحيح
-import 'package:farah/features/auth/presentation/screens/login_screen_farah.dart';
+import 'package:farah/core/constants/app_colors.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../auth/presentation/screens/login_screen_farah.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({Key? key}) : super(key: key);
+  const OnboardingScreen({super.key});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const Color primary = AppColors.primary;
+  static const Color textDark = AppColors.textPrimary;
+  static const Color textLight = AppColors.textSecondary;
+
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<Map<String, dynamic>> _pages = [
+  // ✅ تم ترتيب الصور والنصوص حسب المحتوى المناسب لكل صورة
+  final List<Map<String, String>> _pages = const [
     {
-      'image': 'assets/icons/pexels-amar-14716282.jpg',
-      'title': 'مرحباً بك في تطبيق فرح',
-      'description': 'أكبر دليل لحجز قاعات الأفراح في ليبيا - تصفح القاعات، قارن الأسعار واحجز بكل سهولة',
+      'image': 'assets/icons/onboard_1.png', // صورة القاعة الفخمة
+      'title': 'أرقى قاعات الأفراح في ليبيا',
+      'desc': 'اكتشف قاعات فخمة وتصاميم راقية تليق بليلة العمر، مع تفاصيل كاملة عن السعة والموقع والأسعار.',
     },
     {
-      'image': 'assets/icons/pexels-highervibration-10319485.jpg',
-      'title': 'ابحث وقارن',
-      'description': 'تصفح أفضل القاعات في ليبيا واختر الأنسب لمناسبتك',
+      'image': 'assets/icons/onboard_2.png', // صورة الهاتف في اليد
+      'title': 'تصفح واحجز بسهولة من هاتفك',
+      'desc': 'تصفح القاعات والمتاجر، احفظ ما يعجبك في المفضلة، وقارن الخدمات بكل سهولة من مكانك.',
     },
     {
-      'image': 'assets/icons/pexels-jonathanborba-19894379.jpg',
-      'title': 'احجز بثقة',
-      'description': 'ادفع رسم حجز بسيط واستمتع بسياسة استرداد مرنة',
+      'image': 'assets/icons/onboard_3.png', // صورة طاولة الضيافة مع علامة الصح
+      'title': 'خدمات متكاملة وتأكيد فوري',
+      'desc': 'أضف خدمات الضيافة والتجهيزات، أكد حجزك بضغطة زر، وتابع كل تفاصيل مناسبتك بكل راحة وأمان.',
     },
   ];
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _finishOnboarding() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboarding_seen', true);
+    } catch (_) {}
+
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const FarahGlassLoginScreen()),
+    );
+  }
+
+  void _nextPage() {
+    if (_currentPage == _pages.length - 1) {
+      _finishOnboarding();
+    } else {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const Color primaryColor = Color(0xFFD81B60); 
+    final isLast = _currentPage == _pages.length - 1;
 
     return Scaffold(
-      backgroundColor: primaryColor,
-      body: Column(
-        children: [
-          // الجزء العلوي: الصورة (flex: 6)
-          Expanded(
-            flex: 6,
-            child: Stack(
-              children: [
-                PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) {
-                    setState(() {
-                      _currentPage = index;
-                    });
-                  },
-                  itemCount: _pages.length,
-                  itemBuilder: (context, index) {
-                    return ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.elliptical(250, 100),
-                        bottomRight: Radius.elliptical(250, 100),
-                      ),
-                      child: Image.asset(
-                        _pages[index]['image'],
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: Colors.pink.shade100,
-                            child: Center(
-                              child: Icon(Icons.image_rounded, size: 80, color: Colors.pink.shade300),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-                
-                // زر "تخطي" في أعلى اليسار
-                SafeArea(
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: TextButton(
-                        onPressed: () {
-                          // ✅ استخدام اسم الكلاس الصحيح FarahGlassLoginScreen
-                          Navigator.pushReplacement(
-                            context, 
-                            MaterialPageRoute(builder: (context) => const FarahGlassLoginScreen())
-                          );
-                        },
-                        child: const Text(
-                          'تخطي',
-                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
+      backgroundColor: const Color(0xFFFFF7FA),
+      body: SafeArea(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Column(
+            children: [
+              // زر التخطي
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _finishOnboarding,
+                    child: const Text(
+                      'تخطي',
+                      style: TextStyle(
+                        fontFamily: 'Tajawal',
+                        color: primary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          // الجزء السفلي: الصندوق الأبيض (flex: 4)
-          Expanded(
-            flex: 4,
-            child: Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(40),
-                  topRight: Radius.circular(40),
-                ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    // النقاط
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      textDirection: TextDirection.rtl,
-                      children: List.generate(
-                        _pages.length,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          height: 8,
-                          width: _currentPage == index ? 24 : 8,
-                          decoration: BoxDecoration(
-                            color: _currentPage == index ? primaryColor : Colors.grey[300],
-                            borderRadius: BorderRadius.circular(8),
+
+              // الصور والنصوص
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: _pages.length,
+                  onPageChanged: (i) => setState(() => _currentPage = i),
+                  itemBuilder: (context, i) {
+                    final page = _pages[i];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(top: 8, bottom: 24),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(32),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: primary.withValues(alpha: 0.18),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 12),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(32),
+                                child: Image.asset(
+                                  page['image']!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    color: primary.withValues(alpha: 0.08),
+                                    child: const Center(
+                                      child: Icon(Icons.celebration, color: primary, size: 80),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
-
-                    // النصوص
-                    Column(
-                      children: [
-                        Text(
-                          _pages[_currentPage]['title'],
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: primaryColor),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _pages[_currentPage]['description'],
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 14, color: Colors.grey[600], height: 1.5),
-                        ),
-                      ],
-                    ),
-
-                    // زر التالي / ابدأ الآن
-                    SizedBox(
-                      width: double.infinity,
-                      height: 55,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          if (_currentPage == _pages.length - 1) {
-                            // ✅ استخدام اسم الكلاس الصحيح FarahGlassLoginScreen
-                            Navigator.pushReplacement(
-                              context, 
-                              MaterialPageRoute(builder: (context) => const FarahGlassLoginScreen())
-                            );
-                          } else {
-                            _pageController.nextPage(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeIn,
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              _currentPage == _pages.length - 1 ? 'ابدأ الآن' : 'التالي',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                          Text(
+                            page['title']!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Tajawal',
+                              color: textDark,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
                             ),
-                            const SizedBox(width: 8),
-                            // ✅ السهم يتجه لليسار
-                            const Icon(
-                              Icons.arrow_forward_ios, 
-                              size: 18,
-                              color: Colors.white,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            page['desc']!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Tajawal',
+                              color: textLight,
+                              fontSize: 14,
+                              height: 1.6,
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
-            ),
+
+              // مؤشر الصفحات
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(_pages.length, (i) {
+                  final active = i == _currentPage;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: active ? 26 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: active ? primary : primary.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  );
+                }),
+              ),
+
+              // زر التالي / ابدأ الآن
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: _nextPage,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    child: Text(
+                      isLast ? 'ابدأ الآن' : 'التالي',
+                      style: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
