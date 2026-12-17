@@ -120,37 +120,38 @@ class _FarahGlassLoginScreenState extends ConsumerState<FarahGlassLoginScreen> {
         final docRef = FirebaseFirestore.instance.collection('users').doc(fbUser.uid);
         final doc = await docRef.get();
 
+        // ✅ التعديل الجوهري:
+        // إذا الحساب موجود في Firebase Auth لكن لا يوجد مستند له في Firestore
+        // (أي أنه محذوف أو غير مكتمل) → نخرج فوراً ولا ننشئ حساب "زبون" مزيف.
         if (!doc.exists) {
-          await docRef.set({
-            'uid': fbUser.uid,
-            'fullName': fbUser.displayName ?? 'مستخدم فرح',
-            'email': fbUser.email ?? '',
-            'phone': phone,
-            'role': 'user',
-            'walletBalance': 0,
-            'isVerified': true,
-            'isBlocked': false,
-            'fcmTokens': [],
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+          await FirebaseAuth.instance.signOut();
+          if (mounted) {
+            setState(() {
+              _error = 'هذا الحساب غير مكتمل أو تم حذفه من قاعدة البيانات.\nيرجى إنشاء حساب جديد.';
+            });
+          }
+          return;
         }
 
         if (mounted) {
-          String role = 'user';
-          String? providerType;
-
-          if (doc.exists) {
-            final userData = doc.data() as Map<String, dynamic>?;
-            role = userData?['role'] ?? 'user';
-            providerType = userData?['providerType'];
-          }
+          final userData = doc.data() as Map<String, dynamic>?;
+          String role = userData?['role'] ?? 'user';
+          String? providerType = userData?['providerType'];
 
           if (role == 'provider') {
             String finalProviderType = providerType ?? '';
 
             if (finalProviderType.isEmpty) {
-              final hallsSnap = await FirebaseFirestore.instance.collection('halls').where('providerId', isEqualTo: fbUser.uid).limit(1).get();
-              final storesSnap = await FirebaseFirestore.instance.collection('stores').where('providerId', isEqualTo: fbUser.uid).limit(1).get();
+              final hallsSnap = await FirebaseFirestore.instance
+                  .collection('halls')
+                  .where('providerId', isEqualTo: fbUser.uid)
+                  .limit(1)
+                  .get();
+              final storesSnap = await FirebaseFirestore.instance
+                  .collection('stores')
+                  .where('providerId', isEqualTo: fbUser.uid)
+                  .limit(1)
+                  .get();
 
               if (hallsSnap.docs.isNotEmpty) {
                 finalProviderType = 'hall';
@@ -162,14 +163,30 @@ class _FarahGlassLoginScreenState extends ConsumerState<FarahGlassLoginScreen> {
             }
 
             if (finalProviderType == 'store') {
-              Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const StoreDashboardScreen()), (route) => false);
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const StoreDashboardScreen()),
+                (route) => false,
+              );
             } else if (finalProviderType == 'hall') {
-              Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const ProviderDashboardScreen()), (route) => false);
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const ProviderDashboardScreen()),
+                (route) => false,
+              );
             } else {
-              Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const ProviderChoiceScreen()), (route) => false);
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const ProviderChoiceScreen()),
+                (route) => false,
+              );
             }
           } else {
-            Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const HallListScreen()), (route) => false);
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const HallListScreen()),
+              (route) => false,
+            );
           }
         }
       }
@@ -309,7 +326,7 @@ class _FarahGlassLoginScreenState extends ConsumerState<FarahGlassLoginScreen> {
                       children: [
                         const Icon(Icons.error_outline, color: Colors.red, size: 20),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(_error!, style: const TextStyle(fontFamily: 'Tajawal', color: Colors.red, fontSize: 13))),
+                        Expanded(child: Text(_error!, style: const TextStyle(fontFamily: 'Tajawal', color: Colors.red, fontSize: 13, height: 1.4))),
                       ],
                     ),
                   ),
@@ -379,10 +396,9 @@ class _FarahGlassLoginScreenState extends ConsumerState<FarahGlassLoginScreen> {
 
                 const SizedBox(height: 20),
                 
-                // ✅ التعديل الجديد هنا: إضافة تسجيل الخروج لضمان الدخول كزائر
+                // ✅ زر الدخول كزائر مع مسح الجلسة السابقة
                 TextButton.icon(
                   onPressed: () async {
-                    // مسح الجلسة السابقة نهائياً
                     await FirebaseAuth.instance.signOut();
                     if (!mounted) return;
                     Navigator.pushAndRemoveUntil(
