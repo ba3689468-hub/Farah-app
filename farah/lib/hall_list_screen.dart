@@ -33,7 +33,7 @@ class _HallListScreenState extends State<HallListScreen> {
   static const Color textLight = AppColors.textSecondary;
 
   int _currentIndex = 0;
-  bool _isGrid = true; // تم جعلها true لتظهر كشبكة افتراضياً كما في صورتك
+  bool _isGrid = true;
   
   RangeValues _searchPriceRange = const RangeValues(0, 50000); 
   final double _maxPrice = 50000; 
@@ -151,15 +151,10 @@ class _HallListScreenState extends State<HallListScreen> {
       slivers: [
         SliverToBoxAdapter(child: _buildHeader()),
         SliverToBoxAdapter(child: _buildAdvancedSearchBar()),
-        
         if (_isAdvancedFiltering) SliverToBoxAdapter(child: _buildActiveFiltersBanner()),
-        
         if (!_isAdvancedFiltering) SliverToBoxAdapter(child: _buildHeroBannersCarousel()),
-        
         if (!_isAdvancedFiltering) SliverToBoxAdapter(child: _buildCategoryIcons()),
-        
         SliverToBoxAdapter(child: _buildFeaturedTitle()),
-        
         if (_isAdvancedFiltering)
           _buildFilteredHallsSection()
         else
@@ -172,111 +167,83 @@ class _HallListScreenState extends State<HallListScreen> {
   Widget _buildHeroBannersCarousel() {
     final banners = [
       {
+        'image': 'assets/icons/banner_halls.png',
         'title': 'ليلة العمر تبدأ من هنا',
         'desc': 'اكتشف أرقى قاعات الأفراح في ليبيا واحجزها بضغطة واحدة.',
-        'btn': 'تصفّح القاعات',
-        'icon': Icons.celebration,
+        'btn': 'تصفح القاعات',
         'onTap': () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'قاعات')));
-        }
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'قاعات')),
+          );
+        },
       },
       {
+        'image': 'assets/icons/banner_stores.png',
         'title': 'كل ما تحتاجه لزفافك',
         'desc': 'فساتين، تجميل، ضيافة، وديكورات. تصفح أفضل المتاجر الآن.',
-        'btn': 'تصفّح المتاجر',
-        'icon': Icons.storefront,
+        'btn': 'تصفح المتاجر',
         'onTap': () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'متاجر')));
-        }
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ExploreScreen(initialFilter: 'متاجر')),
+          );
+        },
       },
       {
+        'image': 'assets/icons/banner_favorites.png',
         'title': 'قاعاتك المفضلة في مكان واحد',
         'desc': 'احفظ القاعات التي أعجبتك وارجع إليها في أي وقت لاتخاذ قرارك.',
-        'btn': 'تصفّح المفضلة',
-        'icon': Icons.favorite,
+        'btn': 'تصفح المفضلة',
         'onTap': () {
-          setState(() => _currentIndex = 2); 
-        }
+          setState(() => _currentIndex = 2);
+        },
       },
     ];
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      height: 175,
-      child: Stack(
-        children: [
-          PageView.builder(
-            controller: _bannersCtrl,
-            onPageChanged: (i) => setState(() => _currentBanner = i),
-            itemCount: banners.length,
-            itemBuilder: (context, i) {
-              final b = banners[i];
-              return GestureDetector(
-                onTap: b['onTap'] as VoidCallback,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [primary, primaryDark]),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))],
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(top: -40, left: -40, child: Container(width: 160, height: 160, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.08)))),
-                      Positioned(bottom: -60, right: -40, child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06)))),
-                      Positioned(
-                        left: 10, bottom: 10,
-                        child: Icon(b['icon'] as IconData, size: 100, color: Colors.white.withValues(alpha: 0.1)),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(22),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(b['title'] as String, textAlign: TextAlign.right, style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 10),
-                            Text(b['desc'] as String, textAlign: TextAlign.right, style: TextStyle(fontFamily: 'Tajawal', color: Colors.white.withValues(alpha: 0.9), fontSize: 12, height: 1.5)),
-                            const SizedBox(height: 18),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(b['btn'] as String, style: const TextStyle(fontFamily: 'Tajawal', color: primary, fontSize: 12, fontWeight: FontWeight.bold)),
-                                  const SizedBox(width: 6),
-                                  const Icon(Icons.arrow_back_ios_new_rounded, color: primary, size: 12),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-          Positioned(
-            bottom: 12, left: 0, right: 0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(banners.length, (i) {
-                final active = i == _currentBanner;
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: active ? 20 : 6, height: 6,
-                  decoration: BoxDecoration(
-                    color: active ? Colors.white : Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                );
-              }),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: AspectRatio(
+        aspectRatio: 2.05,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _bannersCtrl,
+              onPageChanged: (i) => setState(() => _currentBanner = i),
+              itemCount: banners.length,
+              itemBuilder: (context, i) => _BannerSlide(data: banners[i]),
             ),
-          ),
-        ],
+            Positioned(
+              bottom: 10,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(banners.length, (i) {
+                  final active = i == _currentBanner;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _bannersCtrl.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 400),
+                      curve: Curves.easeOutCubic,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: active ? 22 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: active ? Colors.white : Colors.white.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -294,7 +261,6 @@ class _HallListScreenState extends State<HallListScreen> {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
           }),
           const Spacer(),
-          
           SizedBox(
             width: 55, height: 55,
             child: ClipOval(
@@ -309,7 +275,6 @@ class _HallListScreenState extends State<HallListScreen> {
               ),
             ),
           ),
-          
           const Spacer(),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -439,7 +404,6 @@ class _HallListScreenState extends State<HallListScreen> {
                 Expanded(child: _buildSearchField(icon: Icons.celebration_outlined, label: 'نوع المناسبة', value: _searchEventType, onTap: _pickSearchEventType)),
               ],
             ),
-            
             const SizedBox(height: 12),
             Row(
               children: [
@@ -458,7 +422,6 @@ class _HallListScreenState extends State<HallListScreen> {
                       ),
                     ),
                   ),
-                  
                 GestureDetector(
                   onTap: _showPriceFilterSheet,
                   child: AnimatedContainer(
@@ -481,7 +444,6 @@ class _HallListScreenState extends State<HallListScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                
                 Expanded(
                   child: GestureDetector(
                     onTap: _performAdvancedSearch,
@@ -560,7 +522,6 @@ class _HallListScreenState extends State<HallListScreen> {
               children: [
                 Container(width: 40, height: 5, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10))),
                 const SizedBox(height: 20),
-                
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -572,7 +533,6 @@ class _HallListScreenState extends State<HallListScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
-
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   decoration: BoxDecoration(
@@ -590,7 +550,6 @@ class _HallListScreenState extends State<HallListScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: primary,
@@ -613,7 +572,6 @@ class _HallListScreenState extends State<HallListScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -625,7 +583,6 @@ class _HallListScreenState extends State<HallListScreen> {
                   ],
                 ),
                 const SizedBox(height: 30),
-
                 SizedBox(
                   width: double.infinity,
                   height: 54,
@@ -828,7 +785,6 @@ class _HallListScreenState extends State<HallListScreen> {
           final price = (data['price'] ?? 0) is int 
               ? (data['price'] as int).toDouble() 
               : double.tryParse(data['price'].toString()) ?? 0;
-          
           return price >= _searchPriceRange.start && price <= _searchPriceRange.end;
         }).toList();
       }
@@ -915,10 +871,7 @@ class _HallListScreenState extends State<HallListScreen> {
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const SliverToBoxAdapter(
-            child: SizedBox(
-              height: 400, 
-              child: ShimmerLoading(),
-            ),
+            child: SizedBox(height: 400, child: ShimmerLoading()),
           );
         }
 
@@ -1081,10 +1034,7 @@ class _HallListScreenState extends State<HallListScreen> {
       future: _hallsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-            height: 400, 
-            child: ShimmerLoading(),
-          );
+          return const SizedBox(height: 400, child: ShimmerLoading());
         }
         if (snapshot.hasError) return _buildEmpty();
 
@@ -1201,7 +1151,6 @@ class _HallListScreenState extends State<HallListScreen> {
     );
   }
 
-  // ✅ تم إضافة السعة هنا في وضع القائمة
   Widget _buildHallVerticalCard(Map<String, dynamic> hall, {bool prefilled = false}) {
     final name = hall['name'] ?? 'قاعة';
     final city = hall['city'] ?? 'غير محدد';
@@ -1493,7 +1442,193 @@ class _HallListScreenState extends State<HallListScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// شاشة الملف الشخصي المبسطة
+// ✅ كلاس البانر الحي
+// ═══════════════════════════════════════════════
+class _BannerSlide extends StatefulWidget {
+  final Map<String, dynamic> data;
+  const _BannerSlide({required this.data});
+
+  @override
+  State<_BannerSlide> createState() => _BannerSlideState();
+}
+
+class _BannerSlideState extends State<_BannerSlide> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.data;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFFF32278), Color(0xFFD91568), Color(0xFFB70E59)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFB70E59).withValues(alpha: 0.30),
+            blurRadius: 22,
+            offset: const Offset(0, 11),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -55, right: 25,
+              child: Container(
+                width: 160, height: 160,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -80, left: 105,
+              child: Container(
+                width: 190, height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0, top: 0, bottom: 22,
+              width: 170,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (rect) {
+                  return const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0.0, 0.55, 0.95],
+                  ).createShader(rect);
+                },
+                child: Image.asset(
+                  d['image'] as String,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerLeft,
+                  errorBuilder: (_, __, ___) => const SizedBox(),
+                )
+                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .moveY(
+                      begin: -2.5,
+                      end: 2.5,
+                      duration: 1900.ms,
+                      curve: Curves.easeInOut,
+                    ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 22, 26),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    d['title'] as String,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Tajawal',
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(color: Color(0x55000000), blurRadius: 7, offset: Offset(0, 3)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    d['desc'] as String,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  AnimatedScale(
+                    scale: _pressed ? 0.95 : 1.0,
+                    duration: const Duration(milliseconds: 120),
+                    curve: Curves.easeOut,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF76083A).withValues(alpha: 0.30),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                          const BoxShadow(
+                            color: Color(0x66FFFFFF),
+                            blurRadius: 3,
+                            offset: Offset(-2, -2),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(30),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(30),
+                          onTap: d['onTap'] as VoidCallback,
+                          onHighlightChanged: (v) => setState(() => _pressed = v),
+                          splashColor: const Color(0xFFB70E59).withValues(alpha: 0.18),
+                          highlightColor: const Color(0xFFB70E59).withValues(alpha: 0.08),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  d['btn'] as String,
+                                  style: const TextStyle(
+                                    fontFamily: 'Tajawal',
+                                    color: Color(0xFFB70E59),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.chevron_left_rounded,
+                                  color: Color(0xFFB70E59),
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════
+// ✅ شاشة الملف الشخصي المبسطة (مع إصلاح "no user")
 // ═══════════════════════════════════════════════
 class SimpleProfileScreen extends StatefulWidget {
   const SimpleProfileScreen({super.key});
@@ -1507,14 +1642,14 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
   static const Color textDark = AppColors.textPrimary;
   static const Color textLight = AppColors.textSecondary;
 
-  late Future<DocumentSnapshot> _userFuture;
+  late Future<DocumentSnapshot?> _userFuture;
 
   @override
   void initState() {
     super.initState();
     final uid = FirebaseAuth.instance.currentUser?.uid;
     _userFuture = uid == null 
-        ? Future.error('no user') 
+        ? Future.value(null) 
         : FirebaseFirestore.instance.collection('users').doc(uid).get();
   }
 
@@ -1542,55 +1677,61 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
     Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const FarahGlassLoginScreen()), (route) => false);
   }
 
+  Widget _buildGuestView() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.account_circle_outlined, size: 100, color: textLight),
+          const SizedBox(height: 20),
+          const Text(
+            'أنت تتصفح كزائر',
+            style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'سجل دخولك أو أنشئ حساباً للوصول إلى\nحجوزاتك، محفظتك، ومفضلك.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 14, height: 1.5),
+          ),
+          const SizedBox(height: 30),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const FarahGlassLoginScreen()),
+                (route) => false,
+              );
+            },
+            icon: const Icon(Icons.login, size: 20),
+            label: const Text('تسجيل الدخول / إنشاء حساب', style: TextStyle(fontFamily: 'Tajawal', fontSize: 16)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (FirebaseAuth.instance.currentUser == null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.account_circle_outlined, size: 100, color: textLight),
-            const SizedBox(height: 20),
-            const Text(
-              'أنت تتصفح كزائر',
-              style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'سجل دخولك أو أنشئ حساباً للوصول إلى\nحجوزاتك، محفظتك، ومفضلك.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 30),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const FarahGlassLoginScreen()),
-                  (route) => false,
-                );
-              },
-              icon: const Icon(Icons.login, size: 20),
-              label: const Text('تسجيل الدخول / إنشاء حساب', style: TextStyle(fontFamily: 'Tajawal', fontSize: 16)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-              ),
-            ),
-          ],
-        ),
-      );
+      return _buildGuestView();
     }
 
-    return FutureBuilder<DocumentSnapshot>(
+    return FutureBuilder<DocumentSnapshot?>(
       future: _userFuture,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: primary));
         }
-        if (!snap.hasData || !snap.data!.exists) return const Center(child: Text('تعذر تحميل البيانات', style: TextStyle(fontFamily: 'Tajawal')));
+        if (!snap.hasData || snap.data == null || !snap.data!.exists) {
+          return _buildGuestView();
+        }
         
         final user = snap.data!.data() as Map<String, dynamic>;
         final name = user['fullName'] ?? 'مستخدم';
@@ -1616,7 +1757,6 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
                 child: Text(isProvider ? 'مزوّد خدمة' : 'زبون', style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 20),
-              
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Container(
@@ -1626,7 +1766,6 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
@@ -1666,9 +1805,7 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
                   ],
                 ),
               ),
-              
               const SizedBox(height: 100), 
-              
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: GestureDetector(
@@ -1759,7 +1896,7 @@ class _SimpleProfileScreenState extends State<SimpleProfileScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// 1. شاشة الإعدادات
+// ✅ 1. شاشة الإعدادات
 // ═══════════════════════════════════════════════
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -1898,7 +2035,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 // ═══════════════════════════════════════════════
-// 2. شاشة المساعدة والدعم
+// ✅ 2. شاشة المساعدة والدعم
 // ═══════════════════════════════════════════════
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
@@ -1959,7 +2096,6 @@ class HelpSupportScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 30),
-            
             const Text('الأسئلة الشائعة', style: TextStyle(fontFamily: 'Tajawal', color: textDark, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Container(
