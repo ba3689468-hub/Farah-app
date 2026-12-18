@@ -87,13 +87,11 @@ class _SelectStoreTypeScreenState extends State<SelectStoreTypeScreen> {
 
         if (result == true && mounted) {
           if (widget.fromOnboarding) {
-            // ✅ وضع التسجيل: بعد حفظ المتجر ننتقل إلى لوحة المتجر
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(builder: (_) => const StoreProviderDashboardScreen()),
             );
           } else {
-            // ✅ وضع إدارة المتاجر: نرجع true لتحديث قائمة المتاجر
             Navigator.pop(context, true);
           }
         }
