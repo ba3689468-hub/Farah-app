@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:farah/core/constants/app_colors.dart';
 import 'add_edit_store_screen.dart';
+import 'store_provider_dashboard.dart';
 
 class SelectStoreTypeScreen extends StatefulWidget {
-  const SelectStoreTypeScreen({super.key});
+  final bool fromOnboarding;
+  const SelectStoreTypeScreen({super.key, this.fromOnboarding = false});
 
   @override
   State<SelectStoreTypeScreen> createState() => _SelectStoreTypeScreenState();
@@ -15,7 +17,6 @@ class _SelectStoreTypeScreenState extends State<SelectStoreTypeScreen> {
   static const Color textDark = AppColors.textPrimary;
   static const Color textLight = AppColors.textSecondary;
 
-  // ✅ قائمة الأنواع بنفس صور وألوان الصفحة الرئيسية
   final List<Map<String, dynamic>> _storeTypes = const [
     {'name': 'فساتين', 'image': 'assets/icons/dress.png', 'color': Color(0xFFF48FB1)},
     {'name': 'تجميل', 'image': 'assets/icons/cosmetic-factory.png', 'color': Color(0xFFEC407A)},
@@ -54,8 +55,6 @@ class _SelectStoreTypeScreenState extends State<SelectStoreTypeScreen> {
               style: TextStyle(fontFamily: 'Tajawal', color: textLight, fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 30),
-
-            // ✅ عرض الأنواع بتصميم شبيه بالصفحة الرئيسية
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -63,13 +62,10 @@ class _SelectStoreTypeScreenState extends State<SelectStoreTypeScreen> {
                 crossAxisCount: 2,
                 crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
-                childAspectRatio: 1.1, // نسبة العرض للارتفاع
+                childAspectRatio: 1.1,
               ),
               itemCount: _storeTypes.length,
-              itemBuilder: (context, index) {
-                final type = _storeTypes[index];
-                return _buildTypeCard(type);
-              },
+              itemBuilder: (context, index) => _buildTypeCard(_storeTypes[index]),
             ),
           ],
         ),
@@ -79,16 +75,28 @@ class _SelectStoreTypeScreenState extends State<SelectStoreTypeScreen> {
 
   Widget _buildTypeCard(Map<String, dynamic> type) {
     final color = type['color'] as Color;
-    
+
     return GestureDetector(
-      onTap: () {
-        // الانتقال لشاشة إضافة المتجر مع تمرير نوع المتجر
-        Navigator.pushReplacement(
+      onTap: () async {
+        final result = await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => AddEditStoreScreen(initialType: type['name']),
           ),
         );
+
+        if (result == true && mounted) {
+          if (widget.fromOnboarding) {
+            // ✅ وضع التسجيل: بعد حفظ المتجر ننتقل إلى لوحة المتجر
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const StoreProviderDashboardScreen()),
+            );
+          } else {
+            // ✅ وضع إدارة المتاجر: نرجع true لتحديث قائمة المتاجر
+            Navigator.pop(context, true);
+          }
+        }
       },
       child: Container(
         decoration: BoxDecoration(
@@ -96,34 +104,26 @@ class _SelectStoreTypeScreenState extends State<SelectStoreTypeScreen> {
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
           boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
+            BoxShadow(color: color.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
           ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // الصورة داخل المربع
             Container(
               width: 70, height: 70,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.05), // خلفية خفيفة جداً للصورة
+                color: color.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Image.asset(
                 type['image'] as String,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) {
-                  return Icon(Icons.image_not_supported, color: color, size: 30);
-                },
+                errorBuilder: (_, __, ___) => Icon(Icons.image_not_supported, color: color, size: 30),
               ),
             ),
             const SizedBox(height: 16),
-            // النص
             Text(
               type['name'] as String,
               style: const TextStyle(
