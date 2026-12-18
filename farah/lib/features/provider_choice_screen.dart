@@ -47,7 +47,6 @@ class ProviderChoiceScreen extends StatelessWidget {
                   ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.1),
                   const SizedBox(height: 50),
 
-                  // ✅ صاحب قاعة أفراح
                   _buildChoiceCard(
                     context: context,
                     title: 'صاحب قاعة أفراح',
@@ -65,7 +64,6 @@ class ProviderChoiceScreen extends StatelessWidget {
 
                   const SizedBox(height: 24),
 
-                  // ✅ صاحب متجر: يفتح صفحة اختيار نوع المتجر أولاً
                   _buildChoiceCard(
                     context: context,
                     title: 'صاحب متجر',
@@ -74,6 +72,7 @@ class ProviderChoiceScreen extends StatelessWidget {
                     mainColor: blueAccent,
                     darkColor: blueDark,
                     onTap: () {
+                      // ✅ تمرير fromOnboarding: true
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
